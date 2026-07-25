@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview - Fintech Style</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family: system-ui, sans-serif; min-height:100vh; background:#f0f3f8; color:#0f172a;
+    display:grid; place-items:center; padding:24px; }
+  .phone { width:min(360px,100%); }
+  .acct { border-radius:20px; padding:24px; color:#fff; margin-bottom:16px;
+    background:linear-gradient(135deg,#2563eb,#1e3a8a); box-shadow:0 12px 30px rgba(37,99,235,.35); }
+  .acct .label { font-size:13px; opacity:.8; }
+  .acct .bal { font-size:34px; font-weight:700; letter-spacing:-.5px; font-variant-numeric:tabular-nums; margin:6px 0 18px; }
+  .acct .no { font-size:14px; letter-spacing:2px; opacity:.9; }
+  .actions { display:flex; gap:10px; margin-bottom:18px; }
+  .act { flex:1; background:#fff; border-radius:14px; padding:14px 6px; text-align:center; font-size:13px;
+    font-weight:600; box-shadow:0 2px 8px rgba(0,0,0,.05); cursor:pointer; }
+  .act span { display:block; font-size:20px; margin-bottom:4px; }
+  .list { background:#fff; border-radius:16px; padding:8px 16px; box-shadow:0 2px 8px rgba(0,0,0,.05); }
+  .tx { display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid #f1f5f9; font-size:14px; }
+  .tx:last-child { border:none; }
+  .in { color:#16a34a; font-weight:600; font-variant-numeric:tabular-nums; }
+  .out { color:#0f172a; font-weight:600; font-variant-numeric:tabular-nums; }
+</style>
+</head>
+<body>
+  <div class="phone">
+    <div class="acct">
+      <div class="label">Saldo Utama</div>
+      <div class="bal">Rp 12.480.000</div>
+      <div class="no">•••• •••• •••• 4921</div>
+    </div>
+    <div class="actions">
+      <div class="act"><span>↗</span>Kirim</div>
+      <div class="act"><span>↙</span>Terima</div>
+      <div class="act"><span>≡</span>Tagihan</div>
+    </div>
+    <div class="list">
+      <div class="tx"><span>Gaji</span><span class="in">+Rp 8.000.000</span></div>
+      <div class="tx"><span>Kopi</span><span class="out">-Rp 35.000</span></div>
+      <div class="tx"><span>Listrik</span><span class="out">-Rp 210.000</span></div>
+    </div>
+  </div>
+</body>
+</html>

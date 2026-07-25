@@ -1,0 +1,18 @@
+/*
+!.claude/
+!.gitignore
+!.claudeignore
+!README.md
+!backend/
+!db/
+!frontend/
+!memory/
+!revisi/
+
+# re-ignore sensitive/heavy files di dalam folder yang di-whitelist
+backend/.env
+backend/vendor/
+backend/node_modules/
+frontend/node_modules/
+frontend/.env
+frontend/.next/

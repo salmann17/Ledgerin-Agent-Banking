@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview - Glassmorphism</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, system-ui, sans-serif; min-height: 100vh; color:#fff;
+    display: grid; place-items: center; padding: 28px; position: relative; overflow: hidden;
+    background: #0a0a14;
+  }
+  .blob { position:absolute; border-radius:50%; filter: blur(90px); opacity:.55; }
+  .b1 { width:420px; height:420px; background:#7c3aed; top:-120px; left:-80px; }
+  .b2 { width:360px; height:360px; background:#db2777; bottom:-120px; right:-60px; }
+  .b3 { width:300px; height:300px; background:#06b6d4; bottom:20px; left:35%; opacity:.4; }
+  .stack { position:relative; width:min(380px,100%); display:flex; flex-direction:column; gap:16px; }
+  .glass {
+    padding:26px; border-radius:22px;
+    background: rgba(255,255,255,0.07);
+    backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(255,255,255,0.14);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.25);
+  }
+  .badge { display:inline-block; padding:5px 13px; border-radius:999px; font-size:12px; letter-spacing:.3px;
+    background: rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.16); margin-bottom:16px; }
+  h1 { font-size:25px; font-weight:600; letter-spacing:-.4px; margin-bottom:8px; }
+  p { color:rgba(255,255,255,0.68); font-size:14px; line-height:1.65; margin-bottom:22px; }
+  .row { display:flex; gap:12px; }
+  button { flex:1; padding:13px; border:none; border-radius:14px; font-weight:600; font-size:14px; cursor:pointer; color:#fff; }
+  .primary { background:linear-gradient(90deg,#7c3aed,#db2777); box-shadow:0 8px 24px rgba(124,58,237,.45); }
+  .ghost { background: rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18); }
+  .mini { display:flex; justify-content:space-between; align-items:center; }
+  .mini .label { color:rgba(255,255,255,0.6); font-size:13px; }
+  .mini .val { font-size:22px; font-weight:700; letter-spacing:-.5px; }
+  .up { color:#34d399; font-size:13px; font-weight:600; }
+</style>
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="stack">
+    <div class="glass">
+      <span class="badge">Glassmorphism</span>
+      <h1>Kaca di Atas Gradient</h1>
+      <p>Palet gelap-sinematik yang matang membuat panel kaca terasa berkelas, bukan mentah.</p>
+      <div class="row">
+        <button class="primary">Mulai</button>
+        <button class="ghost">Nanti</button>
+      </div>
+    </div>
+    <div class="glass mini">
+      <div><div class="label">Saldo</div><div class="val">Rp 24,8Jt</div></div>
+      <span class="up">+6,4%</span>
+    </div>
+  </div>
+</body>
+</html>

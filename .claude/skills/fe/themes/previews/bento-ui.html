@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview - Bento UI</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family: system-ui, sans-serif; min-height:100vh; background:#0f1115; color:#e8eaed; padding:24px; }
+  .grid { max-width:640px; margin:0 auto; display:grid; grid-template-columns:repeat(4,1fr);
+    grid-auto-rows:110px; gap:14px; }
+  .box { border-radius:18px; padding:18px; display:flex; flex-direction:column; justify-content:space-between; }
+  .b1 { grid-column:span 2; grid-row:span 2; background:linear-gradient(135deg,#7c3aed,#db2777); }
+  .b2 { grid-column:span 2; background:#1c1f26; }
+  .b3 { grid-column:span 1; background:#12352b; }
+  .b4 { grid-column:span 1; background:#1c1f26; }
+  .b5 { grid-column:span 2; background:linear-gradient(135deg,#0ea5e9,#22d3ee); color:#04222b; }
+  .label { font-size:12px; opacity:.75; }
+  .value { font-size:26px; font-weight:700; letter-spacing:-.5px; }
+  .big { font-size:20px; font-weight:600; line-height:1.3; }
+  @media(max-width:480px){ .grid{ grid-template-columns:repeat(2,1fr);} .b1,.b2,.b5{grid-column:span 2;} }
+</style>
+</head>
+<body>
+  <div class="grid">
+    <div class="box b1"><span class="label">Highlight</span><span class="big">Grid modular ala kotak bento</span></div>
+    <div class="box b2"><span class="label">Pengguna</span><span class="value">12.480</span></div>
+    <div class="box b3"><span class="label">Tumbuh</span><span class="value">+8%</span></div>
+    <div class="box b4"><span class="label">Aktif</span><span class="value">932</span></div>
+    <div class="box b5"><span class="label">Pendapatan</span><span class="value">Rp 74Jt</span></div>
+  </div>
+</body>
+</html>
