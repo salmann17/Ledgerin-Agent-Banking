@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<title>Ledgerin — Dokumentasi Produk</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: 'Segoe UI', Arial, sans-serif; color: #1f2933; line-height: 1.55; max-width: 900px; margin: 0 auto; padding: 40px 48px; font-size: 13px; }
+h1 { font-size: 26px; color: #0b4f9c; border-bottom: 3px solid #0b4f9c; padding-bottom: 10px; margin: 0 0 8px; }
+h2 { font-size: 19px; color: #0b4f9c; margin-top: 34px; border-bottom: 1px solid #d7e3f0; padding-bottom: 6px; page-break-after: avoid; }
+h3 { font-size: 15px; color: #ea580c; margin-top: 22px; page-break-after: avoid; }
+h4 { font-size: 13.5px; color: #334155; margin-top: 16px; }
+p { margin: 8px 0; }
+ul { margin: 6px 0; padding-left: 22px; }
+li { margin: 3px 0; }
+code { background: #eef2f7; color: #b4315b; padding: 1px 6px; border-radius: 4px; font-family: 'Consolas', monospace; font-size: 12px; }
+strong { color: #0f2540; }
+hr { border: none; border-top: 1px dashed #cbd5e1; margin: 22px 0; }
+blockquote { background: #f1f6fc; border-left: 4px solid #0b4f9c; margin: 12px 0; padding: 10px 16px; color: #3b4a5a; border-radius: 0 6px 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 12px; page-break-inside: avoid; }
+th { background: #0b4f9c; color: #fff; text-align: left; padding: 8px 10px; }
+td { border: 1px solid #d7e3f0; padding: 7px 10px; vertical-align: top; }
+tr:nth-child(even) td { background: #f6f9fc; }
+input[type=checkbox] { margin-right: 6px; }
+@page { margin: 18mm 14mm; }
+</style></head>
+<body><h1>Ledgerin — Dokumentasi Produk</h1>
+<blockquote>Dokumentasi ini diturunkan PM dari <code>BRILINK _PROJECT.txt</code> (dijadikan produk <strong>general/SaaS</strong>, bukan khusus satu merek). Struktur mengikuti kontrak template SDLC (12 bagian). Data input disebutkan per fitur; PM &amp; DB Engineer yang menurunkan skema. <strong>Nama produk: Ledgerin. Repo: <code>Ledgerin-Agent-Banking</code>.</strong></blockquote>
+<blockquote></blockquote>
+<blockquote><strong>Contoh output export ada di folder <code>/docs</code></strong> (file <code>.xlsx</code> nyata) — BE/FE <strong>wajib membacanya sendiri</strong> saat mengembangkan fitur export agar format kolom &amp; layout persis. Lihat daftar di Bagian 9.</blockquote>
+<hr>
+<h2>1. Identitas Produk (wajib)</h2>
+<ul>
+<li><strong>Nama produk:</strong> <strong>Ledgerin</strong> — platform SaaS manajemen kas, saldo, &amp; transaksi untuk <strong>agen keuangan / laku pandai (branchless banking) multi-outlet</strong>. General: dipakai agen jaringan mana pun (BRILink, Agen46, Agen Mandiri, agen e-wallet, konter pulsa, dll) — nama platform, jenis transaksi, dan sumber dana bersifat <strong>konfigurable per tenant</strong>.</li>
+<li><strong>Ringkasan 1 paragraf:</strong> Aplikasi web (multi-tenant SaaS) untuk mengelola operasional banyak outlet agen keuangan di bawah tiap pemilik usaha. Mencatat seluruh transaksi keuangan (tarik tunai, transfer, mode pulsa, fee agen, pembayaran digital, operasional), mengelola saldo tiap sumber dana (laci cash, bank, e-wallet, server pulsa), memindah/menambah/mengambil saldo antar platform maupun antar outlet, mencatat utang-piutang pelanggan, pengeluaran &amp; penggajian pegawai, mencetak struk transfer, mengatur hak akses pegawai/supervisor, serta menyajikan dashboard ringkasan aset &amp; profit per outlet/pegawai dan laporan digital.</li>
+<li><strong>Model bisnis:</strong> <strong>SaaS multi-tenant</strong> — banyak pemilik usaha (tenant) berlangganan; tiap tenant terisolasi penuh (data, outlet, user, konfigurasi). Satu tenant memiliki banyak outlet &amp; pegawai.</li>
+<li><strong>Tujuan bisnis / metrik sukses:</strong> Menyatukan pembukuan banyak outlet yang tadinya manual/terpisah menjadi satu sistem akurat untuk setiap tenant; memastikan saldo tiap platform selalu balance, profit tiap outlet/pegawai terukur, dan tidak ada selisih kas. Metrik: seluruh transaksi harian tercatat dengan saldo awal→akhir konsisten; laporan per outlet/pegawai bisa ditarik kapan saja; tenant bisa onboard mandiri.</li>
+<li><strong>Target pengguna:</strong> Pemilik usaha agen keuangan yang punya beberapa outlet (tenant/ADMIN), supervisor, admin outlet, dan pegawai/kasir harian.</li>
+</ul>
+<hr>
+<h2>2. Aktor &amp; Role (wajib)</h2>
+<table><thead><tr><th>Role</th><th>Deskripsi</th><th>Hak akses utama</th></tr></thead><tbody>
+<tr><td><strong>ADMIN</strong> (akun utama = pemilik tenant)</td><td>Pemilik usaha &amp; pemegang tertinggi <strong>dalam satu tenant</strong> — akun utama yang mendaftar/berlangganan</td><td>Akses penuh seluruh outlet miliknya: dashboard gabungan, kelola user &amp; supervisor, atur hak akses, seluruh data keuangan; default &quot;user pemindah&quot; saldo. Tidak bisa melihat data tenant lain</td></tr>
+<tr><td>Supervisor</td><td>Pengawas — bisa <strong>satu supervisor pusat untuk semua cabang</strong> atau <strong>satu supervisor per cabang</strong></td><td>Akses sesuai checklist Hak Akses Supervisor (dashboard, transaksi, kelola data, utang piutang)</td></tr>
+<tr><td>Admin toko</td><td>Pegawai senior pengelola satu toko (<strong>sub-role <code>admin</code></strong> di tabel user)</td><td>Kelola transaksi &amp; data toko yang dipegang; di manajemen user hanya bisa di-edit</td></tr>
+<tr><td>Pegawai / kasir</td><td>Operator harian per toko (<strong>sub-role <code>user</code></strong> di tabel user)</td><td>Input transaksi sesuai checklist Hak Akses Pegawai; bisa diaktif/nonaktifkan</td></tr>
+</tbody></table>
+<blockquote><strong>Catatan penamaan (keputusan):</strong> Akun utama tiap tenant bernama <strong>ADMIN</strong> (pemilik, di atas supervisor). Ini BEDA dari <strong>sub-role <code>admin</code></strong> pada tabel user tiap outlet (fitur 7a) — yang itu adalah pegawai senior di satu outlet. Untuk menghindari rancu, dokumen menyebut yang pertama &quot;ADMIN (akun utama)&quot; dan yang kedua &quot;admin outlet&quot;.</blockquote>
+<blockquote><strong>Isolasi tenant (SaaS):</strong> Semua data (outlet, user, transaksi, saldo, dll) <strong>wajib terikat <code>tenant_id</code></strong> dan tidak pernah bocor antar tenant. Registrasi tenant baru otomatis membuat ruang data terisolasi. Ada juga <strong>Platform Super-Admin</strong> (operator Ledgerin) untuk kelola langganan/tenant — detail panel operator di luar scope fase ini, cukup disiapkan <code>tenant_id</code> &amp; mekanisme isolasinya di data &amp; API.</blockquote>
+<hr>
+<h2>3. Daftar Fitur (wajib)</h2>
+<p>Prefix URL admin: <code>/admin-brilink/...</code>. Banyak fitur &quot;kelola data&quot; berpola <strong>dua langkah</strong>: halaman pilih toko (list/card toko) → halaman detail toko (<code>.../{id_toko}</code>) dengan dropdown &quot;pindah toko&quot;.</p>
+<blockquote><strong>Catatan URL (keputusan user):</strong> URL di bawah adalah acuan dari <code>.txt</code>, <strong>tidak wajib sama persis</strong>. FE/BE boleh menyesuaikan path agar rapi &amp; konsisten dengan konvensi framework (mis. Laravel resource routes), asalkan <strong>pola &amp; maksud fitur</strong> (pilih toko → detail per <code>{id_toko}</code>, dsb) tetap sama.</blockquote>
+<h3>Fitur: Dashboard</h3>
+<ul>
+<li><strong>Prioritas:</strong> must</li>
+<li><strong>URL:</strong> <code>/admin-brilink/dashboard</code></li>
+<li><strong>Deskripsi:</strong> Ringkasan keuangan seluruh outlet + rincian per cabang &amp; per pegawai.</li>
+<li><strong>Isi:</strong></li>
+<ul>
+<li>Filter periode: tahun, bulan, tanggal.</li>
+<li>Ringkasan gabungan semua outlet: aset cash, aset saldo, profit kantor, pengeluaran, <strong>total aset (cash + saldo)</strong>, <strong>profit bersih (profit − pengeluaran)</strong>, total transaksi seluruh cabang.</li>
+<li>Card per cabang berisi: dropdown pilih pegawai (termasuk opsi <strong>&quot;semua pegawai&quot;</strong> = agregat). Saat pegawai dipilih, field menampilkan: total transaksi, omset, profit kotor, pot bank+ops, pengeluaran, profit bersih, aset cash, aset saldo, total aset. Toggle tampilan <strong>tahunan / bulanan</strong>. Di bawah card ada tombol <strong>&quot;mode transaksi&quot;</strong> → redirect ke halaman transaksi cabang tsb.</li>
+</ul>
+<li><strong>Data yang diinput:</strong> tidak ada (read-only, hasil agregasi transaksi).</li>
+<li><strong>Acceptance criteria:</strong></li>
+<ul>
+<li><input type="checkbox" disabled > Angka ringkasan gabungan = penjumlahan konsisten dari seluruh cabang pada periode terpilih.</li>
+<li><input type="checkbox" disabled > &quot;Semua pegawai&quot; pada card = total seluruh pegawai cabang itu.</li>
+<li><input type="checkbox" disabled > Total aset = aset cash + aset saldo; profit bersih = profit − pengeluaran.</li>
+</ul>
+</ul>
+<h3>Fitur: Transaksi — pilih toko</h3>
+<ul>
+<li><strong>Prioritas:</strong> must</li>
+<li><strong>URL:</strong> <code>/admin-brilink/transaksi-store</code></li>
+<li><strong>Deskripsi:</strong> Daftar toko milik user dalam bentuk card (icon toko + nama toko + teks &quot;pilih untuk mengelola kasir toko ini&quot;). Klik card → masuk ke transaksi toko tsb.</li>
+</ul>
+<h3>Fitur: Transaksi — kelola kasir toko</h3>
+<ul>
+<li><strong>Prioritas:</strong> must</li>
+<li><strong>URL:</strong> <code>/admin-brilink/transaksi/{id_toko}</code></li>
+<li><strong>Deskripsi:</strong> Pusat input &amp; daftar transaksi satu toko.</li>
+<li><strong>Isi:</strong></li>
+<ul>
+<li>Dropdown pilih toko + tombol <strong>pindah</strong> (pindah konteks toko).</li>
+<li>Ringkasan atas (Rp): transfer, tarik tunai, omset, adm bank, operasional, profit, total aset. Di bawahnya rincian saldo per platform: laci cash, BRI, Mandiri, BCA, QRIS, radar pulsa, Digipos.</li>
+<li>Toolbar tabel: dropdown jumlah baris (10/15/25/50), <strong>export Excel (laporan transaksi)</strong>, <strong>kirim ke WA</strong>, <strong>export sebagai struk</strong> (→ <code>/admin-brilink/struk/cetak</code>), <strong>export cashflow (Excel)</strong>.</li>
+<li>Filter: dropdown <strong>jenis</strong> (produk fisik, produk digital, tarik tunai, transfer, mode pulsa, fee brilink, pembayaran digital, operasional, pindah saldo, ambil saldo, hutang pelanggan), dropdown <strong>bank/platform</strong> (laci cash, BRI, Mandiri, BCA, QRIS, radar pulsa, Digipos), dropdown <strong>pegawai</strong>, filter <strong>tanggal</strong>.</li>
+<li>Tombol <strong>tambah transaksi</strong> → popup dinamis: field berubah sesuai jenis transaksi (detail di Bagian 5 Aturan Bisnis).</li>
+<li>Tabel: no, tanggal (+ nama pegawai, mis. &quot;Budi, Sabtu 09/09/2026 jam…&quot;), no transaksi, sumber dana, jenis, tipe transaksi, <strong>saldo awal</strong> (per platform terdampak), nominal, admin dalam, admin luar, adm bank, <strong>saldo akhir</strong> (per platform terdampak), keterangan, aksi (edit, hapus). Paging di bawah.</li>
+</ul>
+<li><strong>Data yang diinput:</strong> transaksi (lihat jenis-jenisnya di Bagian 5).</li>
+<li><strong>Acceptance criteria:</strong></li>
+<ul>
+<li><input type="checkbox" disabled > Setiap transaksi meng-update saldo platform terkait; saldo akhir = saldo awal ± nominal/admin sesuai jenis.</li>
+<li><input type="checkbox" disabled > Ringkasan atas ter-update sesuai filter aktif.</li>
+<li><input type="checkbox" disabled > Popup menampilkan field yang benar per jenis transaksi.</li>
+</ul>
+</ul>
+<h3>Fitur: Kelola Data → Pindah Saldo</h3>
+<ul>
+<li><strong>Prioritas:</strong> must</li>
+<li><strong>URL:</strong> pilih toko <code>/admin-brilink/store-pindah-saldo</code> → detail <code>/admin-brilink/pindah-saldo/{id_toko}</code></li>
+<li><strong>Deskripsi:</strong> Memindahkan saldo antar platform dalam satu toko (internal) atau antar toko (lintas cabang).</li>
+<li><strong>Isi detail:</strong> dropdown pindah toko + keterangan toko aktif; filter tanggal awal–akhir + tombol cari &amp; reset; total akumulasi pindah saldo; tabel pindah saldo.</li>
+<ul>
+<li>Tombol <strong>pemindahan internal</strong> → popup: dari (platform: laci, BRI, Mandiri, Digipos, QRIS, dll), tujuan (platform), user pemindah (default akun utama/boss), nominal, operasional (pengirim / penerima / tidak ada), admin, keterangan.</li>
+<li>Tombol <strong>pemindahan lintas cabang</strong> → popup sama + tambahan <strong>toko pengirim</strong> &amp; <strong>toko penerima</strong>.</li>
+<li>Tabel: no, user pemindah (+ tanggal/waktu), lintas transaksi atau bukan (dari mana ke mana), platform (mis. BRI→BRI), saldo pengirim (mis. 40k→38k), saldo penerima (mis. 11k→13k), nominal, operasional, keterangan, aksi (hapus).</li>
+</ul>
+<li><strong>Data yang diinput:</strong> pemindahan saldo internal &amp; lintas cabang.</li>
+<li><strong>Acceptance criteria:</strong></li>
+<ul>
+<li><input type="checkbox" disabled > Saldo platform sumber berkurang &amp; tujuan bertambah sesuai nominal (dan biaya operasional/admin bila ada).</li>
+<li><input type="checkbox" disabled > Pemindahan lintas cabang memengaruhi saldo dua toko sekaligus dan konsisten.</li>
+</ul>
+</ul>
+<h3>Fitur: Kelola Data → Ambil &amp; Tambah Saldo</h3>
+<ul>
+<li><strong>Prioritas:</strong> must</li>
+<li><strong>URL:</strong> pilih toko <code>/admin-brilink/ambil-saldo-store</code> → detail <code>/admin-brilink/ambil-saldo/{id_toko}</code></li>
+<li><strong>Deskripsi:</strong> Mencatat penambahan (setor) dan pengurangan (ambil) saldo pada satu platform.</li>
+<li><strong>Isi detail:</strong> dropdown pindah toko + keterangan toko aktif; filter tanggal awal–akhir + cari &amp; reset; total penambahan, total pengurangan, <strong>balancing (penambahan − pengurangan)</strong>; tabel.</li>
+<ul>
+<li>Tombol <strong>ambil saldo</strong> → popup: dari (platform), nominal, admin, keterangan.</li>
+<li>Tombol <strong>tambah saldo</strong> → popup: dari (platform), nominal, keterangan.</li>
+<li>Tabel: no, user pemindah, sumber dana, saldo awal, nominal, admin, saldo akhir, keterangan, status, aksi.</li>
+</ul>
+<li><strong>Data yang diinput:</strong> ambil saldo, tambah saldo.</li>
+<li><strong>Acceptance criteria:</strong></li>
+<ul>
+<li><input type="checkbox" disabled > Tambah saldo menaikkan saldo platform; ambil saldo menurunkan (+ admin bila ada).</li>
+<li><input type="checkbox" disabled > Balancing = total penambahan − total pengurangan pada rentang filter.</li>
+</ul>
+</ul>
+<h3>Fitur: Kelola Data → Saldo Awal / Sumber Dana</h3>
+<ul>
+<li><strong>Prioritas:</strong> must</li>
+<li><strong>URL:</strong> pilih toko <code>/admin-brilink/store-sumber-dana</code> → detail <code>/admin-brilink/sumber-dana/{id_toko}</code></li>
+<li><strong>Deskripsi:</strong> Master platform/sumber dana per toko beserta saldo awalnya.</li>
+<li><strong>Isi detail:</strong> dropdown pindah toko + keterangan toko aktif.</li>
+<ul>
+<li>Tombol <strong>tambah data</strong> → popup tambah master bank: jenis saldo (bank, e-wallet, dll), nama platform (mis. BRI), saldo, switch <strong>jadikan saldo awal (on/off)</strong>, keterangan.</li>
+<li>Tombol <strong>atur urutan sumber dana</strong>: urutan platform bisa digeser (drag) di UI (mis. laci cash no.1 → no.3).</li>
+<li>Filter cari (bank/e-wallet/server pulsa/dll) + tombol cari &amp; clear.</li>
+<li>Card per platform (laci cash, BRI, Mandiri, BCA, dll): saldo, saldo awal, tanggal update, keterangan.</li>
+</ul>
+<li><strong>Data yang diinput:</strong> master sumber dana + saldo awal, urutan tampil.</li>
+<li><strong>Acceptance criteria:</strong></li>
+<ul>
+<li><input type="checkbox" disabled > Platform baru muncul sebagai card &amp; tersedia di dropdown sumber dana transaksi.</li>
+<li><input type="checkbox" disabled > Urutan hasil drag tersimpan &amp; konsisten dipakai di seluruh dropdown platform.</li>
+</ul>
+</ul>
+<h3>Fitur: Utang Piutang → Catat Hutang</h3>
+<ul>
+<li><strong>Prioritas:</strong> should</li>
+<li><strong>URL:</strong> <code>/admin-brilink/piutang</code></li>
+<li><strong>Deskripsi:</strong> Mencatat hutang pelanggan per cabang.</li>
+<li><strong>Isi:</strong> dropdown pilih cabang + filter status (sudah lunas / belum lunas); tombol <strong>+hutang baru</strong> → popup: tanggal peminjaman, nominal, dropdown pilih pelanggan, deskripsi, centang <strong>&quot;catat sebagai pengeluaran di buku kas?&quot;</strong>; total hutang pelanggan; tabel per cabang: no, status, pelanggan, keterangan, catat pengeluaran, kolom <strong>saldo bank</strong> (dipecah 3 sub-kolom: rekening, saldo awal, saldo akhir), nominal, aksi.</li>
+<li><strong>Data yang diinput:</strong> hutang pelanggan.</li>
+<li><strong>Acceptance criteria:</strong></li>
+<ul>
+<li><input type="checkbox" disabled > Hutang tercatat dengan status; bila dicentang, otomatis muncul sebagai pengeluaran di buku kas.</li>
+<li><input type="checkbox" disabled > Filter status memfilter tabel dengan benar.</li>
+</ul>
+</ul>
+<h3>Fitur: Utang Piutang → Pelanggan</h3>
+<ul>
+<li><strong>Prioritas:</strong> should</li>
+<li><strong>URL:</strong> <code>/admin-brilink/pelanggan</code></li>
+<li><strong>Deskripsi:</strong> Master data pelanggan (dipakai saat catat hutang &amp; tagih via WA).</li>
+<li><strong>Isi:</strong> tombol tambah pelanggan → popup: nama pelanggan, no WhatsApp, alamat; tabel: no, nama lengkap, no WhatsApp, alamat, aksi (edit/hapus).</li>
+<li><strong>Data yang diinput:</strong> pelanggan.</li>
+</ul>
+<h3>Fitur: Cetak Struk → Cetak Struk Transfer</h3>
+<ul>
+<li><strong>Prioritas:</strong> should</li>
+<li><strong>URL:</strong> <code>/admin-brilink/struk/cetak</code></li>
+<li><strong>Deskripsi:</strong> Form cetak struk transfer.</li>
+<li><strong>Isi field:</strong> Data pengirim: pilih dari master bank (isi rekening otomatis, boleh manual), nama bank pengirim (mis. BRI), nama pemilik rekening, no rekening pengirim. Data penerima: nama bank penerima, nama pemilik rekening, no rekening penerima. Detail transaksi: tanggal struk, jam struk, nominal transfer, admin bank, admin loket. Bawah: total bayar, footer text, tombol <strong>cetak struk</strong>.</li>
+<li><strong>Data yang diinput:</strong> data struk transfer (sekali cetak; catatan apakah disimpan → Bagian 12).</li>
+</ul>
+<h3>Fitur: Cetak Struk → Master Bank</h3>
+<ul>
+<li><strong>Prioritas:</strong> should</li>
+<li><strong>URL:</strong> <code>/admin-brilink/struk/master-bank</code></li>
+<li><strong>Deskripsi:</strong> Master rekening bank untuk pengisian otomatis form struk.</li>
+<li><strong>Isi:</strong> tombol tambah bank → popup: nama bank, nama pemilik rekening, no rekening; tabel: no, nama bank, pemilik rekening, no rekening, aksi (edit/delete); filter cari bank/rekening.</li>
+<li><strong>Data yang diinput:</strong> master bank (rekening).</li>
+</ul>
+<h3>Fitur: Cetak Struk → Pengaturan Struk</h3>
+<ul>
+<li><strong>Prioritas:</strong> could</li>
+<li><strong>URL:</strong> <code>/admin-brilink/struk/pengaturan</code></li>
+<li><strong>Deskripsi:</strong> Konfigurasi header/footer struk per toko.</li>
+<li><strong>Isi:</strong> form: nama toko, alamat, text footer (tampil di bawah struk), logo (upload maks 2 MB).</li>
+<li><strong>Data yang diinput:</strong> pengaturan struk.</li>
+</ul>
+<h3>Fitur: Pengeluaran → Pengeluaran Toko</h3>
+<ul>
+<li><strong>Prioritas:</strong> must</li>
+<li><strong>URL:</strong> pilih toko <code>/admin-brilink/pengeluaran-store</code> → detail <code>/admin-brilink/pengeluaran/{id_toko}</code></li>
+<li><strong>Deskripsi:</strong> Catat pengeluaran operasional per toko.</li>
+<li><strong>Isi detail:</strong> dropdown pindah toko + keterangan toko aktif; filter bulan &amp; tahun + tombol cari; total pengeluaran toko; tombol <strong>tambah pengeluaran</strong> → popup: tanggal pengeluaran, nominal, keterangan; tabel: no, keterangan | tanggal, nominal, pembuat, aksi.</li>
+<li><strong>Data yang diinput:</strong> pengeluaran.</li>
+<li><strong>Acceptance criteria:</strong></li>
+<ul>
+<li><input type="checkbox" disabled > Pengeluaran mengurangi profit bersih &amp; aset sesuai perhitungan dashboard.</li>
+</ul>
+</ul>
+<h3>Fitur: Pengeluaran → Penggajian Karyawan</h3>
+<ul>
+<li><strong>Prioritas:</strong> should</li>
+<li><strong>URL:</strong> <code>/admin-brilink/penggajian</code></li>
+<li><strong>Deskripsi:</strong> Kelola penggajian pegawai semua cabang.</li>
+<li><strong>Isi:</strong> ringkasan: total gaji bulan ini (semua cabang), total gaji tahun ini (semua cabang), jumlah pegawai dibayar bulan ini, jumlah pegawai pending bulan ini; data penggajian per toko; tombol <strong>tambah penggajian</strong> → popup: pilih pegawai, periode, gaji pokok, tunjangan, potongan, total gaji, tanggal bayar, status, keterangan; filter bulan/tahun/toko; keterangan total penggajian toko per periode; tabel: no, pegawai, periode, gaji pokok, tunjangan, potongan, total gaji, tanggal bayar, status, aksi.</li>
+<li><strong>Data yang diinput:</strong> penggajian.</li>
+<li><strong>Acceptance criteria:</strong></li>
+<ul>
+<li><input type="checkbox" disabled > Total gaji = gaji pokok + tunjangan − potongan.</li>
+<li><input type="checkbox" disabled > Ringkasan dibayar vs pending sesuai status baris pada periode terpilih.</li>
+</ul>
+</ul>
+<h3>Fitur: Pengaturan → Manajemen Toko &amp; User</h3>
+<ul>
+<li><strong>Prioritas:</strong> must</li>
+<li><strong>URL:</strong> <code>/admin-brilink/pengaturan/user</code> (detail user: <code>/admin-brilink/detail-user/{id_toko}</code>)</li>
+<li><strong>Deskripsi:</strong> Kelola metode supervisor, daftar toko, dan user per toko.</li>
+<li><strong>Isi:</strong></li>
+<ul>
+<li><strong>Pilih Metode Supervisor:</strong> dropdown — &quot;satu supervisor untuk semua cabang&quot; atau &quot;setiap cabang punya supervisor sendiri&quot; (disertai penjelasan). Keterangan supervisor pusat aktif (mis. &quot;Budi (Toko A)&quot;) + tombol ganti &amp; hapus.</li>
+<li>Tabel toko: no, <strong>24 jam?</strong> (switch aktif/nonaktif), nama toko, total pegawai, aksi <strong>Kelola</strong> (→ detail user) &amp; <strong>perbarui</strong>.</li>
+<li><strong>Detail user toko:</strong> tombol tambah user; tabel user: no, nama, nama lengkap, nama depan, nama belakang, username, no WA, role (admin/user), status akun (aktif/tidak), aksi (admin: hanya edit; user: edit + aktif/nonaktif).</li>
+</ul>
+<li><strong>Data yang diinput:</strong> metode supervisor, toko (status 24 jam), user pegawai.</li>
+<li><strong>Acceptance criteria:</strong></li>
+<ul>
+<li><input type="checkbox" disabled > Ubah metode supervisor mengubah cara supervisor di-assign (pusat vs per cabang).</li>
+<li><input type="checkbox" disabled > User baru bisa login sesuai role &amp; status akun.</li>
+</ul>
+</ul>
+<h3>Fitur: Pengaturan → Admin Otomatis</h3>
+<ul>
+<li><strong>Prioritas:</strong> should</li>
+<li><strong>URL:</strong> <code>/admin-brilink/pengaturan/admin-otomatis</code></li>
+<li><strong>Deskripsi:</strong> Aturan pengisian otomatis nominal admin berdasarkan range nominal transaksi (dihitung di sisi browser, instan).</li>
+<li><strong>Isi:</strong> pilih toko + switch status admin otomatis (aktif/nonaktif); form tambah aturan:</li>
+<ul>
+<li><strong>Tarik tunai:</strong> nominal dari, nominal sampai, nominal admin, tipe admin (dalam/luar).</li>
+<li><strong>Transfer:</strong> tipe transfer (sesama bank / antar bank / e-wallet), nominal dari, nominal sampai, nominal admin, tipe admin loket (dalam/luar).</li>
+<li>Dua tabel terpisah: aturan tarik tunai (no, nominal dari, nominal sampai, admin, tipe, aksi) &amp; aturan transfer (no, tipe transfer, nominal dari, nominal sampai, admin loket, aksi).</li>
+</ul>
+<li><strong>Data yang diinput:</strong> aturan admin otomatis.</li>
+<li><strong>Acceptance criteria:</strong></li>
+<ul>
+<li><input type="checkbox" disabled > Saat input transaksi, admin terisi otomatis sesuai range nominal &amp; aturan aktif toko tsb.</li>
+</ul>
+</ul>
+<h3>Fitur: Pengaturan → Hak Akses Pegawai</h3>
+<ul>
+<li><strong>Prioritas:</strong> should</li>
+<li><strong>URL:</strong> <code>/admin-brilink/akses</code></li>
+<li><strong>Deskripsi:</strong> Checklist permission per fitur untuk role pegawai. Tombol <strong>simpan perubahan</strong>.</li>
+<li><strong>Grup permission (checklist):</strong> dashboard (filter tanggal, filter total transaksi, lihat omset, lihat potongan bank, lihat profit, lihat detail chart); transaksi (lihat total aset, lihat profit, hapus transaksi, edit transaksi, laporan excel transaksi, total profit laporan WA); pindah saldo (hapus, tambah); ambil &amp; tambah saldo (ambil saldo tambah, tambah saldo, ambil saldo hapus); saldo awal (tambah saldo kas, edit saldo kas, hapus saldo kas); kasir/produk fisik (lihat modal fisik, edit transaksi fisik, hapus transaksi fisik); data produk/produk fisik (tambah produk, edit produk, kurangi stok, tambah stok).</li>
+</ul>
+<h3>Fitur: Pengaturan → Hak Akses Supervisor</h3>
+<ul>
+<li><strong>Prioritas:</strong> should</li>
+<li><strong>URL:</strong> <code>/admin-brilink/akses-supervisor</code></li>
+<li><strong>Deskripsi:</strong> Checklist permission per fitur untuk role supervisor, dikelompokkan per section. Tombol <strong>simpan perubahan</strong>.</li>
+<li><strong>Section &amp; permission:</strong></li>
+<ul>
+<li><strong>Menu Utama:</strong> Dashboard (lihat aset cash, profit kotor, profit bersih, laporan tahunan, lihat saldo, pot bank+operasional, total transaksi, laporan bulanan, total aset, pengeluaran, omset, ringkasan seluruh outlet); Transaksi (tambah transaksi, cetak excel/cashflow, generate laporan WA, hapus transaksi, lihat profit, edit transaksi, lihat total aset); Kasir (kasir).</li>
+<li><strong>Kelola Data:</strong> Pindah saldo (tambah pemindahan, hapus pemindahan, pemindahan lintas cabang); Ambil &amp; tambah saldo (ambil saldo, tambah saldo, hapus data); Saldo awal (tambah data, edit data).</li>
+<li><strong>Operasional Data:</strong> Pengeluaran (tambah, edit, hapus).</li>
+<li><strong>Produk Fisik:</strong> Data produk (tambah produk, lihat harga modal, edit produk, kelola stok/opname, hapus produk, cetak excel); Master kategori; Rekap transaksi; Data transaksi fisik; Riwayat stok.</li>
+<li><strong>Utang Piutang:</strong> Pelanggan (tambah, edit, hapus pelanggan); Catatan hutang (tambah hutang baru, update status lunas, tagih via WA).</li>
+</ul>
+</ul>
+<h3>Fitur: Laporan Digital → Laporan Transaksi</h3>
+<ul>
+<li><strong>Prioritas:</strong> should</li>
+<li><strong>URL:</strong> <code>/admin-brilink/laporan/{id_toko}</code></li>
+<li><strong>Deskripsi:</strong> Export laporan transaksi digital per toko.</li>
+<li><strong>Isi:</strong> dropdown pindah toko + keterangan toko aktif; filter: pilih pegawai, pilih bank, tanggal awal, jam awal, tanggal akhir, jam akhir; tombol <strong>export Excel</strong>.</li>
+<li><strong>Data yang diinput:</strong> tidak ada (read-only + export).</li>
+</ul>
+<hr>
+<h2>4. Alur Pengguna / User Journey (wajib)</h2>
+<h3>Alur: Input transaksi harian (inti)</h3>
+<p>1. Pegawai buka <code>/admin-brilink/transaksi-store</code>, pilih card toko yang dikelola.</p>
+<p>2. Masuk <code>/admin-brilink/transaksi/{id_toko}</code>; sistem menampilkan ringkasan &amp; saldo tiap platform.</p>
+<p>3. Klik <strong>tambah transaksi</strong>, pilih <strong>jenis</strong> → form menyesuaikan field.</p>
+<p>4. Isi nominal &amp; admin (admin bisa terisi otomatis bila Admin Otomatis aktif dan nominal masuk range).</p>
+<p>5. Simpan → sistem menghitung saldo akhir tiap platform terdampak, menambah baris tabel (saldo awal→akhir), dan meng-update ringkasan.</p>
+<p>6. Selesai — transaksi tampil di tabel &amp; terhitung di dashboard/laporan.</p>
+<h3>Alur: Pindah saldo lintas cabang</h3>
+<p>1. Buka <code>/admin-brilink/store-pindah-saldo</code>, pilih toko.</p>
+<p>2. Klik <strong>pemindahan lintas cabang</strong>, isi toko pengirim &amp; penerima, platform asal &amp; tujuan, nominal, operasional, admin, keterangan.</p>
+<p>3. Simpan → saldo toko pengirim berkurang, toko penerima bertambah; tercatat di tabel kedua toko.</p>
+<h3>Alur: Setor/ambil saldo &amp; balancing</h3>
+<p>1. Buka <code>/admin-brilink/ambil-saldo-store</code>, pilih toko.</p>
+<p>2. <strong>Tambah saldo</strong> (setor) atau <strong>ambil saldo</strong>; isi platform, nominal, (admin), keterangan.</p>
+<p>3. Sistem update saldo platform &amp; hitung balancing = total tambah − total ambil.</p>
+<h3>Alur: Cetak struk transfer</h3>
+<p>1. Buka <code>/admin-brilink/struk/cetak</code> (atau via tombol &quot;export sebagai struk&quot; dari transaksi).</p>
+<p>2. Pilih rekening pengirim dari master bank (atau isi manual), isi data penerima &amp; detail transaksi.</p>
+<p>3. Klik <strong>cetak struk</strong> → struk siap cetak dengan header/footer dari Pengaturan Struk.</p>
+<h3>Alur: Penggajian pegawai</h3>
+<p>1. Buka <code>/admin-brilink/penggajian</code>, klik <strong>tambah penggajian</strong>.</p>
+<p>2. Pilih pegawai, periode; isi gaji pokok, tunjangan, potongan → total gaji terhitung; set tanggal bayar &amp; status.</p>
+<p>3. Simpan → ringkasan (dibayar/pending) &amp; total per toko ter-update.</p>
+<h3>Alur: Atur hak akses</h3>
+<p>1. Owner buka <code>/admin-brilink/akses</code> (pegawai) atau <code>/admin-brilink/akses-supervisor</code> (supervisor).</p>
+<p>2. Centang permission per fitur/section, klik <strong>simpan perubahan</strong>.</p>
+<p>3. Role terkait hanya bisa mengakses fitur yang dicentang.</p>
+<h3>Alur: Monitoring dashboard</h3>
+<p>1. Owner buka <code>/admin-brilink/dashboard</code>, set filter tahun/bulan/tanggal.</p>
+<p>2. Lihat ringkasan gabungan; pada card cabang pilih pegawai (atau &quot;semua pegawai&quot;) &amp; toggle tahunan/bulanan.</p>
+<p>3. Klik <strong>mode transaksi</strong> untuk lompat ke transaksi cabang tsb.</p>
+<hr>
+<h2>5. Aturan Bisnis (wajib)</h2>
+<p><strong>Field popup per jenis transaksi (fitur Transaksi):</strong></p>
+<ul>
+<li><strong>Tarik tunai:</strong> sumber dana (laci), terima dana (bank), tipe admin (dalam/luar), nominal, admin dalam, admin luar, keterangan.</li>
+<li><strong>Transfer:</strong> tipe transaksi (sesama bank, antar bank, e-wallet, BPJS, PDAM, VA, internet, lainnya), sumber dana, terima dana, nominal, admin loket, admin bank, keterangan.</li>
+<li><strong>Jasa transfer:</strong> terima dana, admin, keterangan.</li>
+<li><strong>Mode pulsa:</strong> sumber dana, terima dana, harga jual, harga modal, keterangan.</li>
+<li><strong>Fee agen</strong> (mis. fee BRILink): terima dana, nominal, keterangan.</li>
+<li><strong>Pembayaran digital:</strong> tipe transaksi, sumber dana, terima dana, nominal modal, nominal jual.</li>
+<li><strong>Operasional:</strong> rekening operasional, nominal, keterangan.</li>
+</ul>
+<p><strong>Sumber kebenaran saldo — LEDGER MUTASI (keputusan):</strong></p>
+<ul>
+<li>Saldo tiap platform TIDAK disimpan sebagai angka yang di-overwrite. Saldo dihitung dari <strong>akumulasi mutasi</strong>: setiap transaksi, pindah saldo, ambil/tambah saldo mencatat baris mutasi (platform, delta, saldo awal→akhir, waktu, sumber).</li>
+<li>Alasan: auditable, anti selisih, saldo awal→akhir di tabel selalu bisa direkonstruksi &amp; dicocokkan. Saldo &quot;sekarang&quot; = saldo awal platform + Σ mutasi.</li>
+<li>Konsekuensi teknis (untuk DB/BE): butuh tabel mutasi terpusat + index (platform, waktu) agar perhitungan saldo &amp; dashboard tetap cepat (anti N+1: agregasi via query, bukan loop per platform).</li>
+</ul>
+<p><strong>Perhitungan keuangan (keputusan PM — model standar agen BRILink; bisa disetel di aturan bisnis):</strong></p>
+<ul>
+<li><strong>Omset</strong> = total nominal (throughput) transaksi layanan pada periode/filter — nilai uang yang diputar (bukan profit).</li>
+<li><strong>Profit kotor</strong> = akumulasi margin per transaksi sebelum potongan:</li>
+<ul>
+<li>Tarik tunai → admin dalam + admin luar (pendapatan admin agen).</li>
+<li>Transfer → admin loket.</li>
+<li>Jasa transfer → admin.</li>
+<li>Mode pulsa → harga jual − harga modal.</li>
+<li>Fee BRILink → nominal fee.</li>
+<li>Pembayaran digital → nominal jual − nominal modal.</li>
+</ul>
+<li><strong>Pot bank + ops</strong> = potongan bank (admin bank / adm bank) + biaya operasional (mis. operasional pada pindah saldo) pada periode.</li>
+<li><strong>Profit</strong> (profit kotor bersih operasional) = profit kotor − pot bank+ops.</li>
+<li><strong>Profit bersih</strong> = profit − pengeluaran (termasuk pengeluaran toko &amp; penggajian bila dicatat sebagai pengeluaran).</li>
+<li><strong>Aset cash</strong> = saldo platform tunai (laci cash). <strong>Aset saldo</strong> = total saldo platform non-tunai (bank/e-wallet/server pulsa). <strong>Total aset</strong> = aset cash + aset saldo.</li>
+<li><strong>Balancing ambil/tambah saldo</strong> = total penambahan − total pengurangan (pada rentang filter).</li>
+<li><strong>Admin otomatis:</strong> saat nominal transaksi masuk salah satu range aturan aktif toko, field admin terisi otomatis (dihitung di browser, tanpa loading).</li>
+</ul>
+<blockquote>Rumus di atas ditetapkan PM atas arahan user (&quot;atur enaknya&quot;). Bila pemilik domain ingin membedakan (mis. omset = profit kotor), cukup ubah di sini — struktur ledger tidak berubah.</blockquote>
+<blockquote>**Dikonfirmasi dari contoh export (<code>docs/laporan_excel_*.xlsx</code>):<strong> profit/margin per transaksi = </strong>Total Admin = Admin Dalam + Admin Luar (Admin Cash) − Potongan Bank (Adm Bank)**. Contoh: transfer nominal 30.000 → admin dalam 0, admin luar 3.000, potongan bank 1.000 → Total Admin 2.000. Ini sumber &quot;profit kotor&quot; &amp; &quot;pot bank+ops&quot; di dashboard. BE/FE ikuti persis; kolom &quot;Tipe&quot; (Keluar/Masuk) = arah kas, beda dari &quot;tipe transfer&quot; (sesama/antar bank) di popup input.</blockquote>
+<p><strong>Aturan akses &amp; operasional:</strong></p>
+<ul>
+<li>Hak akses pegawai &amp; supervisor mengikuti checklist permission; user hanya bisa mengakses fitur yang dicentang.</li>
+<li>Metode supervisor: satu pusat untuk semua cabang <strong>atau</strong> satu per cabang (eksklusif).</li>
+<li>User role <code>admin</code> di daftar user hanya bisa di-edit; role <code>user</code> bisa di-edit + diaktif/nonaktifkan.</li>
+<li>Hutang yang dicentang &quot;catat sebagai pengeluaran&quot; otomatis muncul di buku kas pengeluaran.</li>
+<li>Data selalu terikat konteks <strong>toko</strong> (<code>{id_toko}</code>); dropdown &quot;pindah toko&quot; mengganti konteks tanpa kehilangan filter yang wajar.</li>
+<li>Upload logo struk maksimal 2 MB.</li>
+<li>Semua nominal uang dalam Rupiah (integer, tanpa desimal sen); hindari floating point untuk uang.</li>
+</ul>
+<hr>
+<h2>6. Catatan Data (user TIDAK merancang database)</h2>
+<p>PM &amp; DB Engineer menurunkan entitas dari fitur di atas. Entitas inti yang tersirat (referensi awal, bukan skema final):</p>
+<ul>
+<li><strong>store/toko</strong> (punya flag 24 jam, milik owner) dan <strong>user/pegawai</strong> (role admin/user, status akun, terhubung ke toko) — relasi banyak pegawai per toko.</li>
+<li><strong>supervisor / metode supervisor</strong> (pusat vs per-cabang).</li>
+<li><strong>sumber_dana/platform per toko</strong> (jenis: bank/e-wallet/server pulsa/laci cash; saldo, saldo awal, urutan tampil).</li>
+<li><strong>transaksi</strong> (banyak jenis; terhubung ke toko, pegawai, platform sumber &amp; tujuan; menyimpan nominal, admin dalam/luar/loket/bank, saldo awal &amp; akhir per platform, keterangan, waktu).</li>
+<li><strong>pindah_saldo</strong> (internal &amp; lintas cabang; platform asal/tujuan, toko asal/tujuan, operasional, admin).</li>
+<li><strong>ambil_tambah_saldo</strong> (platform, nominal, admin, jenis tambah/ambil, saldo awal/akhir).</li>
+<li><strong>pengeluaran</strong> (toko, tanggal, nominal, keterangan, pembuat).</li>
+<li><strong>penggajian</strong> (pegawai, periode, komponen gaji, status bayar).</li>
+<li><strong>pelanggan</strong> &amp; <strong>hutang</strong> (status lunas, keterkaitan ke pengeluaran opsional).</li>
+<li><strong>master_bank</strong> (rekening untuk struk) &amp; <strong>pengaturan_struk</strong> per toko.</li>
+<li><strong>aturan_admin_otomatis</strong> (tarik tunai &amp; transfer, range nominal, per toko).</li>
+<li><strong>permission/hak_akses</strong> (pegawai &amp; supervisor, per fitur).</li>
+</ul>
+<ul>
+<li><strong>Estimasi volume (asumsi PM):</strong> transaksi adalah tabel terpanas — bisa ribuan baris/bulan per toko × banyak toko. Butuh index pada (toko, tanggal), (toko, pegawai), (toko, jenis), (toko, platform) untuk filter &amp; dashboard. <strong>Rawan N+1</strong> pada dashboard (agregasi per cabang/pegawai) dan tabel transaksi (join pegawai/platform) → wajib eager loading + agregasi query, bukan loop.</li>
+<li><strong>Data terhubung antar fitur:</strong> saldo platform diubah oleh transaksi, pindah saldo, ambil/tambah saldo — sumber kebenaran = <strong>tabel mutasi/ledger saldo tunggal</strong> (<code>mutasi_saldo</code>: platform, delta, saldo_awal, saldo_akhir, ref transaksi, waktu). Lihat Bagian 5.</li>
+<li><strong>Multi-tenant (SaaS):</strong> SETIAP tabel domain wajib punya kolom <strong><code>tenant_id</code></strong> (dan umumnya <code>store_id</code>/<code>outlet_id</code> di bawahnya). Semua query difilter <code>tenant_id</code> — tidak ada data lintas tenant. Index gabungan diawali <code>tenant_id</code> (mis. <code>(tenant_id, outlet_id, waktu)</code>) agar isolasi + performa terjaga. Entitas tenant: <code>tenant</code> (pemilik/langganan) → <code>outlet</code> (toko) → <code>user</code>.</li>
+</ul>
+<hr>
+<h2>7. Kebutuhan Non-Fungsional</h2>
+<ul>
+<li><strong>Performa:</strong> dashboard &amp; tabel transaksi harus responsif meski data besar; hindari N+1 (agregasi di query + index). Admin otomatis dihitung di browser (instan).</li>
+<li><strong>Keamanan:</strong> autentikasi login (JWT/session); otorisasi berbasis permission per role (pegawai/supervisor/admin); <strong>isolasi multi-tenant wajib</strong> — setiap request tervalidasi <code>tenant_id</code>, tidak ada kebocoran data lintas tenant; data sensitif keuangan.</li>
+<li><strong>Skala:</strong> SaaS multi-tenant — banyak tenant × banyak outlet × banyak transaksi; desain tahan penambahan tenant/outlet &amp; pertumbuhan transaksi (index diawali <code>tenant_id</code>, agregasi via query).</li>
+<li><strong>Target device:</strong> web responsif — <strong>desktop DAN mobile</strong> (keduanya didukung). Pegawai bisa input transaksi di lapangan via HP; tabel padat harus tetap terbaca di layar kecil (scroll horizontal / kartu adaptif).</li>
+</ul>
+<hr>
+<h2>8. Preferensi Frontend</h2>
+<ul>
+<li><strong>Arahan desain (keputusan user — WAJIB):</strong> UI <strong>TIDAK boleh terlihat seperti SaaS kebanyakan</strong>. Pakai <strong>perpaduan 4 gaya</strong>: <strong>neumorphism + modern-gradient + glassmorphism + fintech-style</strong>. Target: terlihat premium, modern, khas finansial, dan berbeda.</li>
+<li><strong>Cara memadukan (panduan FE, jangan asal tumpuk):</strong></li>
+<ul>
+<li><strong>Fondasi = modern-gradient:</strong> latar gelap sinematik dengan mesh/gradient warna kaya (mis. violet→magenta→cyan) sebagai kanvas utama.</li>
+<li><strong>Kartu &amp; panel = glassmorphism:</strong> frosted glass (blur + transparansi + border tipis bercahaya) untuk card KPI, popup, panel filter — mengambang di atas gradient.</li>
+<li><strong>Kontrol &amp; aksen = neumorphism (halus, selektif):</strong> soft-shadow lembut untuk tombol utama, toggle, switch, segmented control (tahunan/bulanan) agar terasa &quot;tactile&quot; — jangan berlebihan sampai kontras rendah/aksesibilitas turun.</li>
+<li><strong>Bahasa data = fintech-style:</strong> angka presisi (tabular/monospaced numerals), KPI tile rapi, sparkline, status pill, warna profit/loss (hijau/merah) yang jelas, hierarki tipografi tegas untuk padat data.</li>
+</ul>
+<li><strong>Konsistensi:</strong> satu design token (palette, radius, blur, shadow) dipakai lintas halaman; kontras teks tetap aksesibel di atas gradient (perhatikan keterbacaan angka). Dark mode sebagai default; pertimbangkan light mode.</li>
+<li><strong>Referensi tema katalog terkait:</strong> <code>modern-gradient</code>, <code>glassmorphism</code>, <code>neumorphism</code>, <code>fintech-style</code> (FE gabungkan, bukan pilih salah satu). FE boleh konfirmasi ke user bila ada trade-off keterbacaan.</li>
+<li><strong>Bahasa teks UI:</strong> <code>id</code> (Indonesia) → <code>fe_language: id</code>.</li>
+</ul>
+<hr>
+<h2>9. Integrasi Eksternal</h2>
+<ul>
+<li><strong>WhatsApp:</strong> fase ini <strong>UI saja, tanpa integrasi nyata</strong> — sediakan tombol/aksi &quot;kirim ke WA&quot; + preview isi pesan (laporan transaksi / tagih hutang). Integrasi backend (wa.me atau WA API) ditunda.</li>
+<li><strong>Export Excel — WAJIB ikuti contoh nyata di <code>/docs</code>.</strong> Jangan mengarang format; baca file berikut sebelum membangun tiap export (kolom, ringkasan, layout harus persis):</li>
+<ul>
+<li><code>docs/laporan_transaksi_*.xlsx</code> — <strong>Laporan Transaksi Harian</strong>: header (tanggal, outlet), blok STATISTIK TRANSAKSI (total transaksi, tarik tunai, transfer, mode pulsa, pembayaran virtual, fee, jasa transfer, profit digital), blok SUMBER DANA (saldo per platform), lalu tabel transaksi (No, Tanggal+pegawai, No Transaksi, Sumber Dana <code>asal → tujuan</code>, Jenis, Tipe <code>Keluar/Masuk</code>, Saldo Awal, Nominal, Admin Dalam, Admin Luar, Adm Bank, Saldo Akhir, Keterangan, Status).</li>
+<li><code>docs/laporan_excel_*.xlsx</code> — <strong>Laporan Transaksi Digital</strong>: tabel (No, Transaksi Details, Jenis Transaksi, Sumber Dana, Sumber Dana Tujuan, Nominal, Admin Dalam, Admin Cash, Potongan Bank, <strong>Total Admin</strong>).</li>
+<li><code>docs/cashflow_*.xlsx</code> — <strong>Laporan Cashflow</strong>: RINGKASAN SALDO PER BANK (Bank, Saldo Awal, Debit, Kredit, Saldo Akhir + TOTAL) &amp; DETAIL TRANSAKSI PER BANK (grid Debit/Kredit/Jasa per platform).</li>
+</ul>
+<li><strong>Cetak struk:</strong> thermal 80mm (lihat Bagian 12 no.5).</li>
+<li>Tidak ada payment gateway.</li>
+</ul>
+<hr>
+<h2>10. Di Luar Lingkup (Out of Scope)</h2>
+<ul>
+<li>Tidak ada aplikasi mobile native — cukup web responsif (desktop + mobile).</li>
+<li>Tidak ada integrasi langsung ke sistem bank/jaringan agen (pencatatan manual oleh agen).</li>
+<li>Integrasi WhatsApp nyata <strong>DITUNDA</strong> (fase ini UI saja).</li>
+<li>Fitur <strong>Produk Fisik / Kasir / Stok</strong> (data produk, master kategori, rekap transaksi, data transaksi fisik, riwayat stok) <strong>DITUNDA</strong> — hanya muncul di daftar permission, tidak dibangun fase ini. Checklist permission-nya tetap ditampilkan di UI Hak Akses, tapi fitur di baliknya belum ada.</li>
+<li><strong>Produk digital</strong> (jenis transaksi) <strong>DITUNDA</strong> — tetap tampil di dropdown jenis, namun field input &amp; logikanya belum dirinci/dibangun fase ini.</li>
+</ul>
+<hr>
+<h2>11. Konfigurasi SDLC &amp; Arsitektur Teknis</h2>
+<p>Diatur di <code>docs/sdlc.config.yml</code>. Keputusan stack untuk proyek ini:</p>
+<ul>
+<li><strong>Frontend:</strong> <strong>Next.js</strong> (App Router, TypeScript) — SSR/CSR, konsumsi REST/JSON API dari backend. Mengeksekusi arahan desain Bagian 8.</li>
+<li><strong>Backend:</strong> <strong>Golang</strong> (sesuai harapan user). Rekomendasi PM: <strong>Go + router ringan (chi/Fiber) + pgx + sqlc</strong>. Alasan: aplikasi keuangan dengan <strong>ledger mutasi</strong> &amp; agregasi dashboard multi-outlet menuntut throughput &amp; konkurensi tinggi; <code>sqlc</code> menghasilkan query type-safe dari SQL mentah (selaras <code>db/script/</code>, lean, anti-N+1, tanpa ORM berat). Go dipisah bersih dari Next.js (FE murni UI).</li>
+<ul>
+<li>_Alternatif yang ditimbang:_ NestJS / Next.js API routes → ditolak karena user berharap Go dan kebutuhan performa ledger lebih pas di Go.</li>
+</ul>
+<li><strong>Database:</strong> <strong>PostgreSQL</strong> — integritas transaksi keuangan, constraint kuat, agregasi cepat, cocok multi-tenant (index diawali <code>tenant_id</code>).</li>
+<li><strong>Struktur folder (monorepo):</strong></li>
+</ul>
+<p>  ```</p>
+<p>  /backend      → Golang API (chi/Fiber + pgx + sqlc)</p>
+<p>  /frontend     → Next.js (App Router, TS)</p>
+<p>  /db           → db/script/ (struktur) &amp; db/seed/ (seeder) — DDL per tabel</p>
+<p>  /docs         → dokumentasi produk (file ini) + sdlc.config.yml</p>
+<p>  /memory       → memory SDLC (versioned)</p>
+<p>  /revisi       → laporan revisi QA (BE/FE)</p>
+<p>  ```</p>
+<ul>
+<li><strong>Mode SDLC:</strong> <code>manual</code> (trigger tiap fase), <code>report_language: id</code>, <code>fe_language: id</code>.</li>
+</ul>
+<blockquote>Nilai di atas dituangkan ke <code>docs/sdlc.config.yml</code> (backend: go, frontend: nextjs, database: postgresql) agar tiap role membaca stack yang benar.</blockquote>
+<hr>
+<h2>12. Keputusan (sudah diselesaikan bersama user)</h2>
+<p>Pertanyaan terbuka PM sudah dijawab + arahan lanjutan user. Ringkasan keputusan yang mengikat fase DB/BE/FE:</p>
+<p>1. <strong>Akun utama = ADMIN.</strong> Nama role tertinggi/pemilik adalah <strong>ADMIN</strong> (di atas supervisor). Beda dari sub-role <code>admin</code> di tabel user tiap toko (&quot;admin toko&quot;). Lihat Bagian 2.</p>
+<p>2. <strong>Produk Fisik / Kasir / Stok → DITUNDA.</strong> Tidak dibangun fase ini; checklist permission-nya tetap tampil di UI. Lihat Bagian 10.</p>
+<p>3. <strong>Saldo → LEDGER MUTASI.</strong> Sumber kebenaran saldo dari akumulasi mutasi, bukan angka yang di-overwrite. Lihat Bagian 5 &amp; 6.</p>
+<p>4. <strong>Rumus profit/omset/pot bank+ops → ditetapkan PM</strong> (model standar agen keuangan). Lihat Bagian 5; bisa disetel bila pemilik domain minta beda.</p>
+<p>5. <strong>Cetak struk → keputusan PM:</strong> form cetak menghasilkan struk <strong>format thermal 80mm</strong> dengan header/footer dari Pengaturan Struk; tiap cetak <strong>disimpan sebagai riwayat</strong> agar bisa dicetak ulang. (Fase ini fokus UI + preview struk.)</p>
+<p>6. <strong>WhatsApp → UI saja</strong>, tanpa integrasi nyata (tombol + preview pesan). Lihat Bagian 9 &amp; 10.</p>
+<p>7. <strong>Arsitektur → SaaS MULTI-TENANT (revisi).</strong> Produk digeneralkan jadi platform <strong>Ledgerin</strong> untuk banyak pemilik usaha; tiap tenant terisolasi penuh. Semua data domain terikat <strong><code>tenant_id</code></strong> (→ <code>outlet_id</code> → <code>user</code>). Lihat Bagian 1, 2, 6, 7.</p>
+<p>8. <strong>Produk digital → DITUNDA.</strong> Tetap di dropdown jenis, field &amp; logika belum dibangun fase ini.</p>
+<p>9. <strong>Target device → desktop + mobile</strong> (web responsif). Lihat Bagian 7.</p>
+<p>10. <strong>Nama produk → &quot;Ledgerin&quot;</strong> (repo: <code>Ledgerin-Agent-Banking</code>) — general, bukan spesifik BRILink; jenis transaksi &amp; sumber dana konfigurable per tenant. Lihat Bagian 1.</p>
+<p>13. <strong>Format export → ikuti contoh nyata <code>.xlsx</code> di <code>/docs</code></strong> (jangan mengarang) — laporan transaksi harian, laporan digital, cashflow. Lihat Bagian 9.</p>
+<p>11. <strong>Gaya FE → blend neumorphism + modern-gradient + glassmorphism + fintech-style</strong> (bukan tampilan SaaS biasa). Lihat Bagian 8.</p>
+<p>12. <strong>Stack → Next.js (FE) + Golang (BE, chi/Fiber + pgx + sqlc) + PostgreSQL</strong>, monorepo <code>/backend</code> <code>/frontend</code>. Lihat Bagian 11.</p>
+<p><strong>Catatan URL:</strong> path boleh disesuaikan FE/BE (tidak wajib sama <code>.txt</code>), asalkan pola &amp; maksud fitur tetap. Lihat catatan di Bagian 3.</p></body></html>

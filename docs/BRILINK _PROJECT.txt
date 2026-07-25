@@ -1,0 +1,106 @@
+1. dashboard -> url = /admin-brilink/dashboard
+- ada filter tahun, bulan, tanggal
+- ringkasan keseluruhan outlet = asset cash, asset saldo, profit kantor, pengeluaran, total asset (cash +saldo), profit bersih (profit - pengeluaran), total transaksi (seluruh cabang)
+- nampilin card tiap cabang yg berisikan = dropdown list pegawai yg jika dipilih maka data field ini akan menampilkan data field yg berbeda beda yg isinya = total transaksi, omset, profit kotor, pot bank+ops, pengeluaran, profit bersih, asset cash, asset saldo, total asset, lalu ada pilihan bisa pilih button nampilin data tahunan atau bulanan lalu di paling Bawah card ada button mode transaksi yg jika di klik akan redirect ke page transaksi. di dropdown list pegawai juga bisa milih semua pegawai dan data yg ditampilkan itu di total dari seluruh pegawai
+
+2. transaksi -> /admin-brilink/transaksi-store
+- menampilkan daftar toko milik user dalam bentuk card yg isinya icon toko + nama toko + "pilih untuk mengelola kasih toko ini"
+
+2a. transaksi -> /admin-brilink/transaksi/1333 (ini saat kita memilih / klik 1 toko)
+- ada dropdown pilih toko dan button pindah, jika di klik maka akan pindah ke toko tersebut
+- menampilkan data transfer, Tarik tunai, omset, adm bank, operasional, profit, total asset (dalam bentuk Rp.xxxx), dibawahnya lagi ada menampilkan data laci cash, BRI, mandiri, bca, qris, radar pulsa, Digipos
+- ada tabel data dan diatas table menampilkan pilihan dropdown berapa data yg akan ditampilkan dalam 1 table (10, 15, 25, 50 data)
+- di atas table juga ada pilihan untuk export excel (laporan transaksi), ke WA, export sbg struck (di redirect ke url -> /admin-brilink/struk/cetak, disini ada input form cetak struk transfer dengan isian data field data pengirim mulai dari data pilih dari master bank (berisikan data rekening, bisa input manual juga), nama bank pengirim contoh BRI, nama pemilik rekening contoh, nomor rekening pengirim, lalu ada data penerima yg berisikan field nama bank penerima, nama pemilik rekening, nomor rekening penerima, lalu ada detail transaksi yg berisikan data tanggal struk, jam struk, nominal transfer, admin bank, admin loket, lalu dipaling bawah ada total bayar, footer text, dan button cetak struk), export cashflow (export excel data cashflow), lalu disebelahnya ada dropdown jenis (produk fisik, produk digital, tarik tunai, transfer, mode pulsa, fee brilink, pembayaran digital, operasional, pindah saldo, ambil saldo, hutang pelanggan), ada dropdown bank (laci cash, bri, mandiri, bca, qris, radar pulsa, digipos, ada dropdown pegawai, ada filter tanggal, dan terakhir ada button tambah transaksi (nah disini muncul popup input transaksi, ketika klik jenis transaksi isi data fieldnya beda2. Jenis transaksi tarik tunai -> sumber dana (ada LACI), terima dana (dari bank apa), tipe admin (admin dalam/ admin luar), nominal, admin dalam, admin luar, keterangan. Jenis transaksi transfer -> tipe transaksi (sesama bank, antar bank, ewallet, bpjs, pdam, VA, internet, lainnya), sumber dana, terima dana, nominal, admin loket, admin bank, keterangan. Jenis transaksi jasa transfer -> terima dana, admin, keterangan. Jenis transaksi mode pulsa -> sumber dana, terima dana, harga jual, harga modal, keterangan. jenis transaksi fee brilink -> terima dana, nominal, keterangan. jenis transaksi pembayaran digital -> tipe transaksi, sumber dana, terima dana, nominal modal, nominal jual. jenis transaksi operasional -> rekening operasional, nominal, keterangan). Oke selanjutnya kita lanjut ke tabel yg akan menampilkan data no -> 1, tanggal (ini ada data nama pegawainya juga) -> Budi, Sabtu 09/09/2026 jam...., no transaksi ->eL19838739, sumber dana -> laci cash BRI, jenis -> terik tunai, tipe transaksi -> tartun, saldo awal -> Laci cash 27ribu, BRI 43ribu, nominal, admin dalam, admin luar, adm bank, saldo akhir -> (output sama seperti saldo awal), keterangan, lalu di kolom terakhir ada button untuk delete + edit. DI paling bawah tabel ada paging halaman 
+
+3. Kelola data (ini judul fiturnya, tapi ada sub fitur di dalamnya)
+3a1. pindah saldo ->/admin-brilink/store-pindah-saldo
+menampilkan data toko, jadi bisa milih mau liat toko yg mana
+3a2. /admin-brilink/pindah-saldo/1333
+- menampilkan dropdown pindah toko, dan buttonnya serta diberi keterangan sekarang ada di toko apa
+- ada filter tanggal awal dan akhir lalu ada button cari dan reset
+- menampilkan total akumulasi pindah saldo
+- menampilkan tabel data pindah saldo, di paling atas ada button pemindahan internal yg jika di klik akan menampilkan popup form pemindahan saldo dengan data field -> dari (pilij platform, bisa dari laci, bri, mandiri, digipos, qris dll), tujuan (sama seperti field dari), user pemindah (default akun utama atau akun bossnya), nominal, operasional (pengirim, penerima, tidak ada), admin, keterangan. Selanjutnya setelah button pemindahan internal juga ada button pemindahan lintas cabang yg menampilkan popup dengan data field yg sama, cuma bedanya disini ada tambahan data field toko pengirim dan toko penerima. Lalu isi data tabelnya ada kolom nomer, user pemindah (ini berisi user siapa, tgl waktu, lintas transaksi atau ngga (dari mana ke mana), platform (misal bri ke bri), saldo pengirim (40k -> 38k), saldo penerima (11k, 13k), nominal, operasional, keterangan, aksi (berisikan button hapus) 
+3b1. ambil dan tambah saldo -> /admin-brilink/ambil-saldo-store
+menampilkan data toko
+3b2. /admin-brilink/ambil-saldo/1349
+- menampilkan dropdown pindah toko, dan buttonnya serta diberi keterangan sekarang ada di toko apa
+- ada filter tanggal awal dan akhir lalu ada button cari dan reset
+- menampilkan total penambahan, total pengurangan, balancing (penambahan - pengurangan)
+- ada table ambil saldo dimana di paling kanan atas ada button ambil saldo yg Ketika di klik memunculkan popup form dengan data field -> dari (pilih platform), nominal, admin, keterangan. di sebelahnya ada button tambah saldo yg berisikan data field -> dari (pilih platform), nominal, keterangan. Lalu isi table daftar saldonya ada kolom nomer, user pemindah, sumber dana, saldo awal, nominal, admin, saldo akhir, keterangan status dan aksi
+3c1. saldo awal ->/admin-brilink/store-sumber-dana
+menampilkan list toko
+3c2. /admin-brilink/sumber-dana/1333
+- menampilkan dropdown pindah toko, dan buttonnya serta diberi keterangan sekarang ada di toko apa
+- ada button tambah data yg menampilkan popup form tambah master bank dengan data field -> jenis saldo (bank, ewallet dll), nama platform (contoh bri), saldo, ada switch on jadikan saldo awal atau tidak, keterangan. selanjutnya ada button atur urutan sumber dana, dia bisa menggeser semisal laci cash nomer 1 mau dipindah ke nomer 3, di ui nya bisa digeser. terus disebelahnya ada filter cari bank/ewallet/serverpulsa/dll dan ada button cari dan clear
+- lalu dia juga menampilkan card di tiap (laci cash, bri, mandiri, bca dll) yg isi tiap card nya ada data field saldo, saldo awal, update tgl berapa, keterangannya apa
+
+
+4. Utang piutang
+4a. catat hutang -> /admin-brilink/piutang
+- nemapilkan dropdown pilih cabang dan filter dropdown sudah lunas/belum lunas, lalu ada button +hutang baru yg jika di klik menampilkan popup dengan isi data field -> data peminjaman, nominal, dropdown pilih pelanggan, deskripsi, ada centang "catat sebagai pengeluaran di buku kas?", lalu menampilkan total hutang pelanggan
+- menampilkan table yg dipilah di tiap cabang toko yg berisikan kolom nomer, status, pelanggan, keterangan, vatat pengeluaran, terus ada 1 field kolom saldo bank yg dipecah lagi jadi 3 kolom yaitu rekening, saldo awal, saldo akhir, nomimal, lalu aksi
+4b. pelanggan -> /admin-brilink/pelanggan
+- menampilkan button tambah pelanggan yg jika di klik akan muncul popup dengan data field nama pelanggan, no WhatsApp, alamat
+- menampilkan kolom table nomer, nama lengkap, no WhatsApp, alamat, aksi (edit/hapus)
+
+5. Cetak struck
+5a. cetak struk -> /admin-brilink/struk/cetak
+input form cetak struk transfer dengan isian data field data pengirim mulai dari data pilih dari master bank (berisikan data rekening, bisa input manual juga), nama bank pengirim contoh BRI, nama pemilik rekening contoh, nomor rekening pengirim, lalu ada data penerima yg berisikan field nama bank penerima, nama pemilik rekening, nomor rekening penerima, lalu ada detail transaksi yg berisikan data tanggal struk, jam struk, nominal transfer, admin bank, admin loket, lalu dipaling bawah ada total bayar, footer text, dan button cetak struk)
+5b. master bank -> /admin-brilink/struk/master-bank
+- menampilkan button tampil bank yg dimana jika di klik muncul popup dengan data field nama bank, nama pemilik rekening, nomer rekening
+- menampilkan table dengan kolom nomer, nama bank, pemilik rekening, nomer rekening, aksi (edit/delete). ada filter cari bank/rekening juga
+5c. pengaturan struk -> /admin-brilink/struk/pengaturan
+- menampilkan form dengan nama toko, alamat, text footer (ditampilkan dibawah bagian struk), logo (file upload max 2mb)
+
+6. Pengeluaran
+6a1. pengeluaran -> /admin-brilink/pengeluaran-store
+menampilkan list toko
+6a2. /admin-brilink/pengeluaran/1333
+- menampilkan dropdown pindah toko, dan buttonnya serta diberi keterangan sekarang ada di toko apa
+- ada filter tanggal bulan dan tahun lalu ada button cari
+- di tabel ada button tambah pengeluaran yg di klik akan muncul popup dengan isian data field tanggal pengeluaran, nominal, keterangan
+- di table paling atas menampilkan total pengeluaran toko dan dibawahnya menampilkan kolom nomer, keterangan | tanggal, nominal, pembuat,aksi
+6b. Pengganjian karyawan -> /admin-brilink/penggajian
+- menampilkan total gaji (bulan ini) di semua cabang, total gaji tahun ini di semua cabang, data ada berapa pegawai yg dibayar periode bulan ini, data ada berapa pegawai yg pending pembayaran periode bulan ini
+- menampilkan data penggajian pegawai - toko A (data table tiap tokonya), dimana paling atas ada button tambah penggajian yg jika di klik menampilkan popup dengan field pilih pegawai, periode, gaji pokok, tunjangann, potongan, total gaji, tanggal bayar, status, keterangan. lalu ada filter bulan tahun dan toko, dibawahnya ada keterangan total penggajian toko A - periode tanggal: Rpxxx. lalu dibawahnya ada table dengan kolom nomer, pegawai, periode, gaji pokok, tunjangan, potongan, total gaji, tanggal bayar, status, aksi
+
+7. Pengaturan
+7a. /admin-brilink/pengaturan/user
+- paling atas ada tulisan = Manajemen Toko
+Pilih Metode Supervisor
+Penjelasan:
+Jika Anda memilih Satu Supervisor untuk Semua Cabang, maka satu supervisor pusat akan mengelola seluruh cabang. Supervisor ini akan bertanggung jawab untuk semua cabang, dan tidak perlu mengatur supervisor per cabang.
+- lalu dibawahnya ada dropdown pilihan satu supervisor untuk semua cabang dan setiap cabang punya supervisor sendiri
+- dibawahnya lagi ada keterangan "supervisor pusat : budi (toko A)" lalu ada button ganti dan hapus
+- dibawahnya lagi ada kolom nomer, 24 jam? (isinya switch on aktif/nonaktif), nama toko, total pegawai, button aksi Kelola (jika di klik redirect kesini /admin-brilink/detail-user/1333 ada button tambah user untuk menambahkan user, lalu ada table data user yg isi kolomnya nomer, nama, nama lengkap, nama depan,nama belakanh, username, no wa, role (admin,user), status akun active atau tidak, lalu ada kolom aksi (untuk admin hanya button edit, untuk user itu ada tambahkan button non aktif atau aktifkan), lalu yg terakhir di kolom aksi tersebut selain Kelola ada button perbarui juga
+7b. admin otomatis -> /admin-brilink/pengaturan/admin-otomatis
+- menampilkan pilih toko, ada switch on of status admin otomatis aktif atau tidak
+- menampilkan field tambah aturan baru berisikan jenis transaksi (Tarik tunak/transfer) kalua pilih Tarik tunai isi fieldnya -> nominal dari, nominal sampai, nominal admin, tipe admin (dalam atau luar). kalua pilih transfer isi fieldnya -> tipe transfer (sesame bank, antar bank, ewallet), nominal dari, nominal sampai, nominal admin, tipe admin loket dalam/luar
+- dibawahnya menampilkan 2 table berbeda yaitu table aturan Tarik tunai dan table aturan Tarik transfer. table aturan Tarik tunai berisikan kolom nomer, nominal dari, nominal sampai, admin, tipe, aksi edit dan delet. table transfer berisikan kolom nomer, tipe transfer, nominal dari, nominal sampai, admin loket, aksi edit dan delete
+- paling Bawah menambilkan tulisam =  Cara kerja: Saat pegawai input nominal transaksi, sistem otomatis mengisi admin berdasarkan range nominal yang sudah diatur. Proses instan tanpa loading karena dikerjakan di browser.
+7c. hak akses pegawai -> /admin-brilink/akses
+- menampilkan izin permission atau pengaturan hak akses tiap fiturnya (ini bisa di checklist gitu)
+- dashboard -> filter tanggal, filter total transaksi, lihat omset, lihat potongan bank, lihat profit, lihat detail chart
+- transaksi -> lihat total asset, lihat profit, hapus transaksi, edit transaksi, laporan excel transaksi, total profit laporan wa
+- pindah saldo -> hapus, tambah
+- ambil saldo & tambah saldo -> ambil saldo tambah, tambah saldo, ambil saldo hapus
+- saldo awal -> tambah saldo kas, edit saldo kas, hapus saldo kas
+- kasir/produk fisik -> lihat modal fisik, edit transaksi fisik, hapus transaksi fisik
+- data produk/produk fisik -> tambah produk, edit produk, kurangi stok, tambah stok
+- lalu terakhir ada button simpan perubahan
+7d. hak ases supervisor -> /admin-brilink/akses-supervisor
+- menampilkan izin permission atau pengaturan hak akses tiap fiturnya (ini bisa di checklist gitu)
+- Section menu Utama berisikan -> dashboard (bisa centang fitur -> lihat asset cash, lihat profit kotor, lihat profit bersih, laporan tahunan, lihat saldo, lihat pot bank + operasional, lihat total transakssi, laporan bulanan, lihat total asset, lihat pengeluaran, lihat omset, lihat ringkasan seluruh outlet), Transaksi (bisa centang fitur -> tambah transaksi, cetak excel/cashflow, generate laporan WA, hapus transaksi, lihat profit, edit transaksi, lihat totak asset), Kasir (isinya hanya kasir saja)
+- Section Kelola data berisikan -> pindah saldo (bisa centang fitur -> tambah pemindahan, hapus pemindahan, pemindahan lintas cabang), ambil dan tambah saldo (bisa centang fitur -> ambil saldo, tambah saldo, hapus data), saldo awal (bisa centang fitur -> tambah data, edit data)
+- Section operasional data berisikan -> pengeluaran (bisa centang fitur -> tambah pengeluaran, edit pengeluaran, hapus pengeluaran)
+- Section produl fisik berisikan -> data produk (bisa centang fitur -> tambah produk, lihat Harga modal, edit produk, Kelola stok (opname), hapus produk, cetak excel ), master kategori (isinya hanya ini saja), rekap transaksi (isinya hanya ini saja), data transaksi fisik (isinya hanya ini saja), Riwayat stok (isinya hanya ini saja)
+- Section utang piutang berisikan -> pelanggan (bisa centang fitur -> tambah pelanggan, edit pelanggan, hapus pelanggan), catatan hutang (bisa centang fitur -> tambah hutang baru, update status lunas, tagih via WA)
+- di paling akhir dia bisa simpan perubahan
+
+8. Laporan digital
+8a. laporan transaksi -> /admin-brilink/laporan/1333
+- menampilkan dropdown pindah toko, dan buttonnya serta diberi keterangan sekarang ada di toko apa
+- sebelum cetak laporan digital transaksi ada filter pilih pegawai, pilih bank, tanggal awal, jam awal, tanggal akhir, jam akhir, lalu kita bisa export excelnya
+
+
+

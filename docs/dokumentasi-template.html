@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Template Dokumentasi Produk</title>
+<style>
+  :root { --ink:#1f2430; --muted:#6b7280; --line:#e5e7eb; --accent:#4f46e5; --soft:#f5f6fb; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Segoe UI",system-ui,sans-serif; color:var(--ink); line-height:1.6;
+    max-width:820px; margin:0 auto; padding:48px 32px; }
+  header { border-bottom:3px solid var(--accent); padding-bottom:18px; margin-bottom:8px; }
+  header h1 { font-size:30px; letter-spacing:-.5px; }
+  header .sub { color:var(--muted); font-size:14px; margin-top:6px; }
+  .note { background:var(--soft); border:1px solid var(--line); border-left:4px solid var(--accent);
+    padding:12px 16px; border-radius:8px; font-size:13.5px; color:#374151; margin:18px 0 28px; }
+  h2 { font-size:19px; margin:30px 0 10px; padding-top:14px; border-top:1px solid var(--line); }
+  h2 .tag { font-size:11px; font-weight:600; color:#fff; background:var(--accent); padding:2px 8px;
+    border-radius:999px; vertical-align:middle; margin-left:8px; }
+  h3 { font-size:15px; margin:16px 0 6px; color:#111827; }
+  p, li { font-size:14px; }
+  .ph { color:#9ca3af; font-style:italic; }
+  .ex { color:#6d28d9; font-size:13px; }
+  table { width:100%; border-collapse:collapse; margin:10px 0; }
+  th,td { border:1px solid var(--line); padding:8px 10px; text-align:left; font-size:13.5px; }
+  th { background:var(--soft); }
+  code { background:var(--soft); padding:1px 6px; border-radius:5px; font-size:13px; }
+  ul { margin:6px 0 6px 20px; } .checks li { list-style:none; margin-left:-14px; }
+  .checks li::before { content:"☐ "; color:var(--muted); }
+  .config { background:#0f1117; color:#e6e8ee; border-radius:10px; padding:16px 18px; font-family:ui-monospace,monospace;
+    font-size:13px; white-space:pre; overflow-x:auto; }
+  footer { margin-top:40px; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; }
+  .print { position:fixed; top:16px; right:16px; background:var(--accent); color:#fff; border:none;
+    padding:10px 16px; border-radius:8px; font-size:13px; cursor:pointer; }
+  @media print {
+    body { padding:0; max-width:none; }
+    .print { display:none; }
+    h2 { break-after:avoid; } h3 { break-after:avoid; }
+    section { break-inside:avoid; }
+  }
+</style>
+</head>
+<body>
+  <button class="print" onclick="saveAsWord()">⬇ Save as Word</button>
+
+  <header>
+    <h1>[NAMA APLIKASI] — Dokumentasi Produk</h1>
+    <div class="sub">Template format dokumentasi untuk alur SDLC agentic (PM → DB → BE → FE → QA)</div>
+  </header>
+
+  <div class="note">Isi tiap bagian. Ganti teks dalam <code>[...]</code>. Bagian bertanda <strong>(wajib)</strong> tidak boleh kosong. Makin jelas & lengkap, makin sedikit PM bertanya balik.</div>
+
+  <section>
+    <h2>1. Identitas Produk <span class="tag">wajib</span></h2>
+    <ul>
+      <li><strong>Nama produk:</strong> <span class="ph">[nama]</span></li>
+      <li><strong>Ringkasan 1 paragraf:</strong> <span class="ph">[aplikasi ini apa, untuk siapa, menyelesaikan apa]</span><br><span class="ex">contoh: Aplikasi kasir UMKM kuliner yang mencatat penjualan, stok bahan, dan laporan harian.</span></li>
+      <li><strong>Tujuan bisnis / metrik sukses:</strong> <span class="ph">[masalah + ukuran keberhasilan]</span></li>
+      <li><strong>Target pengguna:</strong> <span class="ph">[siapa]</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>2. Aktor & Role <span class="tag">wajib</span></h2>
+    <table>
+      <tr><th>Role</th><th>Deskripsi</th><th>Hak akses utama</th></tr>
+      <tr><td>[admin]</td><td>[pengelola sistem]</td><td>[kelola user, semua laporan]</td></tr>
+      <tr><td>[kasir]</td><td>[operator harian]</td><td>[buat transaksi, lihat stok]</td></tr>
+      <tr><td>[...]</td><td></td><td></td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>3. Daftar Fitur <span class="tag">wajib</span></h2>
+    <p>Salin blok ini untuk tiap fitur.</p>
+    <h3>Fitur: [nama fitur]</h3>
+    <ul>
+      <li><strong>Prioritas:</strong> [must / should / could]</li>
+      <li><strong>Deskripsi:</strong> [apa yang dilakukan]</li>
+      <li><strong>Data yang diinput (bila ada):</strong> [sebut apa yang diinput user — TIDAK perlu mikir DB] <span class="ex">contoh: nama produk, harga, stok, kategori</span></li>
+      <li><strong>Acceptance criteria (opsional):</strong> <span class="ph">[boleh kosong; bila kosong QA menentukan kriteria wajar sendiri]</span></li>
+    </ul>
+    <ul class="checks">
+      <li>[contoh: transaksi tersimpan dengan total & waktu benar]</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>4. Alur Pengguna (User Journey) <span class="tag">wajib</span></h2>
+    <h3>Alur: [nama alur]</h3>
+    <ol>
+      <li>[user membuka ...]</li>
+      <li>[user melakukan ...]</li>
+      <li>[sistem menampilkan/menyimpan ...]</li>
+      <li>[selesai — hasil akhir]</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>5. Aturan Bisnis <span class="tag">wajib</span></h2>
+    <ul>
+      <li class="ex">contoh: Stok tidak boleh minus; transaksi ditolak bila stok kurang.</li>
+      <li class="ex">contoh: Diskon maksimal 50% dari harga jual.</li>
+      <li class="ph">[aturan kamu...]</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>6. Catatan Data <span class="tag" style="background:#6b7280">tidak wajib</span></h2>
+    <p>Kamu <strong>tidak perlu merancang database</strong> (tabel/relasi/struktur). Cukup sebutkan data yang diinput tiap fitur di Bagian 3. PM &amp; Database Engineer yang menurunkan entitas, relasi, dan keterkaitan antar fitur secara cerdas.</p>
+    <ul>
+      <li><strong>Estimasi volume (opsional):</strong> <span class="ex">contoh: ~5.000 produk, ~1.000 transaksi/hari</span> — bantu antisipasi bottleneck.</li>
+      <li><strong>Data yang terhubung antar fitur (opsional):</strong> <span class="ex">contoh: transaksi terkait produk &amp; kasir</span> — sebut bila kamu sadar; kalau tidak, biar PM/DB yang menyimpulkan.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>7. Kebutuhan Non-Fungsional</h2>
+    <ul>
+      <li><strong>Performa:</strong> [target respon, user bersamaan]</li>
+      <li><strong>Keamanan:</strong> [auth, data sensitif]</li>
+      <li><strong>Skala:</strong> [proyeksi pertumbuhan]</li>
+      <li><strong>Target device:</strong> [web / mobile / keduanya]</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>8. Preferensi Frontend</h2>
+    <ul>
+      <li><strong>Mood/gaya:</strong> [deskripsi bebas]</li>
+      <li><strong>Tema (opsional):</strong> glassmorphism | neumorphism | bento-ui | dashboard-profesional | modern-gradient | luxury-premium | fintech-style | apple-style</li>
+      <li><strong>Referensi visual:</strong> [link/nama aplikasi acuan]</li>
+      <li><strong>Bahasa teks UI:</strong> [id / en]</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>9. Integrasi Eksternal</h2>
+    <ul>
+      <li class="ex">contoh: Payment gateway Midtrans</li>
+      <li class="ph">[kosongkan bila tidak ada]</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>10. Di Luar Lingkup (Out of Scope)</h2>
+    <ul>
+      <li class="ex">contoh: Tidak ada multi-cabang di versi ini</li>
+      <li class="ph">[...]</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>11. Konfigurasi SDLC</h2>
+    <p>Atur di <code>docs/sdlc.config.yml</code>:</p>
+    <div class="config">mode: manual
+stack:
+  backend: auto
+  frontend: auto
+  database: postgresql
+fe_language: id
+report_language: id
+docs_path: docs/</div>
+  </section>
+
+  <section>
+    <h2>12. Asumsi & Pertanyaan Terbuka</h2>
+    <ul>
+      <li class="ex">contoh: Belum yakin apakah satu produk bisa lintas kategori</li>
+      <li class="ph">[pertanyaan lain...]</li>
+    </ul>
+  </section>
+
+  <footer>Template dihasilkan oleh role PM · alur SDLC agentic · isi lalu jalankan <code>/pm</code> untuk mulai perencanaan.</footer>
+
+  <script>
+    function saveAsWord() {
+      var clone = document.documentElement.cloneNode(true);
+      var btn = clone.querySelector('.print'); if (btn) btn.remove();
+      clone.querySelectorAll('script').forEach(function (s) { s.remove(); });
+      var head = "<html xmlns:o='urn:schemas-microsoft-com:office:office' " +
+                 "xmlns:w='urn:schemas-microsoft-com:office:word' " +
+                 "xmlns='http://www.w3.org/TR/REC-html40'>";
+      var html = head + clone.innerHTML + "</html>";
+      var blob = new Blob(['﻿', html], { type: 'application/msword' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'dokumentasi-template.doc';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>

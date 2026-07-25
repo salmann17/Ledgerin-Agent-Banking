@@ -1,0 +1,17 @@
+mode: manual            # manual = kamu trigger tiap fase (/pm, /db, /be, /fe, /qa); auto = rantai jalan sendiri
+app_name: Ledgerin       # nama produk (repo: Ledgerin-Agent-Banking)
+architecture: saas-multitenant   # semua data domain terikat tenant_id
+stack:
+  backend: go            # Golang + router ringan (chi/Fiber) + pgx + sqlc
+  frontend: nextjs       # Next.js App Router + TypeScript
+  database: postgresql   # postgresql | mysql
+paths:
+  backend: backend/      # kode Golang API
+  frontend: frontend/    # kode Next.js
+  db: db/                # DDL per tabel: db/script/ (struktur) & db/seed/ (seeder)
+fe_language: id          # bahasa teks UI yang tampil ke end-user: id | en
+fe_theme: neumorphism+modern-gradient+glassmorphism+fintech-style   # blend gaya (lihat docs Bagian 8)
+report_language: id      # bahasa laporan revisi & catatan memory: id | en
+docs_path: docs/         # lokasi dokumentasi aplikasi
+docs_file: docs/ledgerin.md   # dokumentasi produk utama
+export_samples: docs/*.xlsx   # contoh format export nyata — BE/FE baca sebelum bikin export

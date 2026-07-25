@@ -8,6 +8,7 @@
 !frontend/
 !memory/
 !revisi/
+!docs/
 
 # re-ignore sensitive/heavy files di dalam folder yang di-whitelist
 backend/.env
