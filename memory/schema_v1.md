@@ -13,7 +13,7 @@ File struktur: `db/script/1..23`. File seeder: `db/seed/` (urut 1,2,3,6..10,12..
 
 | `tx_type` | delta source | delta destination |
 |---|---|---|
-| `cash_withdrawal` | −amount + admin_in + admin_out | +amount − admin_bank |
+| `cash_withdrawal` | −amount + admin_out | +amount + admin_in − admin_bank |
 | `transfer` | −amount − admin_bank | +amount + admin_counter |
 | `transfer_service` | (tidak ada) | +admin_counter |
 | `pulsa` | −cost_price | +sell_price |

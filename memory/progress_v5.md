@@ -1,0 +1,15 @@
+# SDLC Progress Log
+
+- **2026-07-25** — SDLC diinisiasi. Dokumentasi `docs/ledgerin.md` + sumber `.txt` + contoh export `.xlsx`. Stack: Go + Next.js + PostgreSQL, SaaS multi-tenant, mode manual.
+
+- **2026-07-25** — **Fase PM.** 18 fitur dokumentasi dicocokkan dengan sumber mentah, tidak ada yang terlewat. User menyerahkan tiga pertanyaan terbuka ke PM dengan arahan "putuskan yang realistis". Penelusuran menemukan rancangan awal **menciptakan selisih kas permanen**; diperbaiki jadi: pengeluaran memotong saldo, hutang lunas mengembalikan saldo, gaji dibayar memotong saldo, `expenses` sebagai muara tunggal. Hasil: `plan_v2.md` + `decisions_v2.md` (D1–D17).
+
+- **2026-07-25** — **Fase DB.** Satu ambiguitas diangkat ke user (skema identitas login) → **user memilih email unik global**. Sisanya diputuskan sendiri (D18–D22), terpenting: isolasi tenant ditegakkan lewat **composite FK** sehingga menunjuk data tenant lain ditolak database. 23 file struktur + 21 seeder ditulis, lalu **dijalankan sungguhan di PostgreSQL 16** — tiga masalah nyata ditemukan & diperbaiki (JOIN seeder menggandakan baris, saldo awal terlalu kecil sampai laci minus, distribusi pegawai tidak merata). Hasil akhir nol selisih saldo. Acuan BE: `schema_v1.md`.
+
+- **2026-07-25** — **Fase BE selesai.** Dibangun Go + chi + pgx v5: 23 file di `internal/app` (satu per domain) + paket `ledger`, `auth`, `httpx`, `db`, `config`; ~70 endpoint mencakup seluruh 19 fitur `plan_v2`. Dua penyimpangan teknis dari rekomendasi PM, dicatat beralasan: **pgx langsung alih-alih sqlc** (D23, karena hampir semua daftar butuh WHERE dinamis) dan **struktur paket datar** (D24, menghindari ratusan fungsi penerus). Seluruh penulisan saldo dipusatkan di `ledger.Post`/`ledger.Void` (D25) sehingga penguncian baris, urutan saldo, dan penolakan saldo minus hanya ditulis sekali.
+
+  **Temuan penting:** membaca sendiri contoh `.xlsx` di `/docs` — sebagaimana diwajibkan dokumentasi — mengungkap aturan yang tidak tertulis di mana pun: pada tarik tunai, **admin dalam masuk ke saldo bank, bukan ke laci**. Contoh nyata menunjukkan laci berkurang tepat 500.000 sementara bank menerima 505.000. Kontrak arah mutasi dikoreksi (D28) di BE, seeder DB, dan `schema_v1.md`; tanpa ini kas fisik akan selalu lebih kecil dari catatan.
+
+  **Diverifikasi dengan dijalankan.** `go build`, `go vet`, `gofmt` bersih. Server dijalankan terhadap PostgreSQL ber-seeder dan diuji end-to-end: register & login, `/me`, daftar outlet, dashboard, buat tarik tunai (laci −500.000 / BRI +505.000 sesuai contoh nyata), void (saldo kembali persis, nol selisih cache vs ledger), siklus hutang penuh (keluar 300.000 saat dicatat → masuk lagi saat lunas), pengeluaran memotong laci, pindah saldo lintas cabang (−1.006.500 / +1.000.000), tiga export `.xlsx` (HTTP 200, isi dicek kolom demi kolom terhadap contoh — nama hari Indonesia, pemisah ribuan koma, nominal dokumen non-transaksi), pratinjau WA, isolasi lintas tenant (404), dan penegakan permission (staff ditolak 403 untuk hapus transaksi & akses outlet lain).
+
+  Acuan FE: `api_v1.md`. Fase berikutnya: `fe`.

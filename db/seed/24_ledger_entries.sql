@@ -19,7 +19,7 @@ WITH raw AS (
         d.id,
         tx.source_funding_id,
         CASE tx.tx_type
-            WHEN 'cash_withdrawal' THEN -tx.amount + tx.admin_in + tx.admin_out
+            WHEN 'cash_withdrawal' THEN -tx.amount + tx.admin_out
             WHEN 'transfer' THEN -tx.amount - tx.admin_bank
             WHEN 'pulsa' THEN -tx.cost_price
             WHEN 'digital_payment' THEN -tx.cost_price
@@ -38,7 +38,7 @@ WITH raw AS (
         d.id,
         tx.destination_funding_id,
         CASE tx.tx_type
-            WHEN 'cash_withdrawal' THEN tx.amount - tx.admin_bank
+            WHEN 'cash_withdrawal' THEN tx.amount + tx.admin_in - tx.admin_bank
             WHEN 'transfer' THEN tx.amount + tx.admin_counter
             WHEN 'transfer_service' THEN tx.admin_counter
             WHEN 'pulsa' THEN tx.sell_price
