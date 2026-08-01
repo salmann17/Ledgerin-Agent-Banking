@@ -24,7 +24,7 @@ SELECT
     v.receiver_bank,
     v.receiver_holder,
     v.receiver_account,
-    TIMESTAMPTZ '2026-07-05 10:00:00+07' + (v.seq * INTERVAL '2 days'),
+    ((date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') AT TIME ZONE 'Asia/Jakarta' - INTERVAL '44 days') + INTERVAL '36 days 2 hours') + (v.seq * INTERVAL '30 hours'),
     v.amount,
     v.admin_bank,
     v.admin_counter,

@@ -134,7 +134,12 @@ func (a *App) DashboardSummary(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(outletIDs) == 0 {
-		httpx.Data(w, http.StatusOK, outletMetrics{})
+		httpx.Data(w, http.StatusOK, map[string]any{
+			"period_from":  from,
+			"period_to":    to,
+			"outlet_count": 0,
+			"summary":      outletMetrics{},
+		})
 		return
 	}
 
@@ -181,7 +186,11 @@ func (a *App) DashboardOutlets(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(outletIDs) == 0 {
-		httpx.Data(w, http.StatusOK, []outletMetrics{})
+		httpx.Data(w, http.StatusOK, map[string]any{
+			"period_from": from,
+			"period_to":   to,
+			"outlets":     []map[string]any{},
+		})
 		return
 	}
 

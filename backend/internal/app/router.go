@@ -31,7 +31,7 @@ func (a *App) Router() http.Handler {
 
 	r.Handle("/uploads/*", http.StripPrefix("/uploads/", http.FileServer(http.Dir(a.Cfg.UploadDir))))
 
-	r.Route("/api/v1", func(r chi.Router) {
+	r.Route("/api", func(r chi.Router) {
 		r.Post("/auth/register", a.Register)
 		r.Post("/auth/login", a.Login)
 		r.Post("/auth/refresh", a.Refresh)

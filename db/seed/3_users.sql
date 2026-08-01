@@ -1,3 +1,4 @@
+-- Password semua user seed: password123 (bcrypt cost 10)
 INSERT INTO users (
     tenant_id, outlet_id, email, username, password_hash,
     full_name, first_name, last_name, whatsapp, role, is_active
@@ -7,7 +8,7 @@ SELECT
     o.id,
     v.email,
     v.username,
-    '$2a$10$SEEDPLACEHOLDERHASHREPLACEDBYBACKENDxxxxxxxxxxxxxxxxxxxxx',
+    '$2a$10$OgwaHKsUihtiooHyOx6zI.9v6BvQ/FrNVC5KvzeKFimS.yY59TVXy',
     v.full_name,
     v.first_name,
     v.last_name,

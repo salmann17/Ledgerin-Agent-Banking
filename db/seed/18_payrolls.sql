@@ -23,7 +23,9 @@ INSERT INTO payrolls (
     record_as_expense, funding_source_id, document_id, note, created_by
 )
 SELECT
-    s.tenant_id, s.outlet_id, s.id, 2026, 5,
+    s.tenant_id, s.outlet_id, s.id,
+    EXTRACT(YEAR FROM pd.occurred_at AT TIME ZONE 'Asia/Jakarta')::int,
+    EXTRACT(MONTH FROM pd.occurred_at AT TIME ZONE 'Asia/Jakarta')::int,
     2500000 + s.rn * 100000,
     300000,
     (s.rn % 3) * 50000,
@@ -32,14 +34,16 @@ SELECT
     TRUE,
     cash.id,
     pd.id,
-    'Gaji Mei 2026',
+    'Gaji ' || to_char(pd.occurred_at AT TIME ZONE 'Asia/Jakarta', 'MM-YYYY'),
     (SELECT id FROM owner_user)
 FROM staff_list s
 JOIN cash ON cash.outlet_id = s.outlet_id
 JOIN paid_doc pd ON pd.n = s.rn
 UNION ALL
 SELECT
-    s.tenant_id, s.outlet_id, s.id, 2026, 6,
+    s.tenant_id, s.outlet_id, s.id,
+    EXTRACT(YEAR FROM now() AT TIME ZONE 'Asia/Jakarta')::int,
+    EXTRACT(MONTH FROM now() AT TIME ZONE 'Asia/Jakarta')::int,
     2500000 + s.rn * 100000,
     300000,
     (s.rn % 3) * 50000,
@@ -48,6 +52,6 @@ SELECT
     TRUE,
     NULL,
     NULL,
-    'Gaji Juni 2026',
+    'Gaji ' || to_char(now() AT TIME ZONE 'Asia/Jakarta', 'MM-YYYY'),
     (SELECT id FROM owner_user)
 FROM staff_list s;

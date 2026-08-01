@@ -317,6 +317,11 @@ func (req transactionRequest) validate() error {
 	if needDestination[req.TxType] && req.DestinationFundingID == nil {
 		return httpx.BadRequest("tujuan dana wajib diisi")
 	}
+	if needSource[req.TxType] && needDestination[req.TxType] &&
+		req.SourceFundingID != nil && req.DestinationFundingID != nil &&
+		*req.SourceFundingID == *req.DestinationFundingID {
+		return httpx.BadRequest("sumber dana dan tujuan dana tidak boleh sama")
+	}
 	if req.Amount < 0 || req.AdminIn < 0 || req.AdminOut < 0 || req.AdminCounter < 0 ||
 		req.AdminBank < 0 || req.CostPrice < 0 || req.SellPrice < 0 {
 		return httpx.BadRequest("nominal tidak boleh negatif")

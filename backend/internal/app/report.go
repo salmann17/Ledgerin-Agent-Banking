@@ -67,6 +67,22 @@ func shortDate(t time.Time) string {
 	return fmt.Sprintf("%s, %s", dayNames[int(t.Weekday())], t.Format("02/01/2006"))
 }
 
+func plainDate(t time.Time) string {
+	return fmt.Sprintf("%d %s %d", t.Day(), monthNames[int(t.Month())], t.Year())
+}
+
+func rangeLabel(from, to time.Time) string {
+	return fmt.Sprintf("Periode: %s s.d %s", plainDate(from), plainDate(to.Add(-time.Second)))
+}
+
+func periodLabel(from, to time.Time) string {
+	last := to.Add(-time.Second)
+	if plainDate(from) == plainDate(last) {
+		return "Tanggal: " + longDate(from)
+	}
+	return rangeLabel(from, to)
+}
+
 func documentAmount(row ledgerRow) int64 {
 	if row.Amount != 0 {
 		return row.Amount
@@ -233,7 +249,7 @@ func (a *App) TransactionReport(w http.ResponseWriter, r *http.Request) {
 	set := func(cell string, value any) { _ = f.SetCellValue(sheet, cell, value) }
 
 	set("A1", "LAPORAN TRANSAKSI HARIAN")
-	set("A2", "Tanggal: "+longDate(ctx.From.In(a.Loc)))
+	set("A2", periodLabel(ctx.From.In(a.Loc), ctx.To.In(a.Loc)))
 	set("A3", strings.ToUpper(ctx.OutletName))
 	set("A5", "STATISTIK TRANSAKSI")
 	set("A6", "Total Transaksi")
@@ -391,8 +407,7 @@ func (a *App) DigitalReport(w http.ResponseWriter, r *http.Request) {
 	set := func(cell string, value any) { _ = f.SetCellValue(sheet, cell, value) }
 
 	set("A1", "LAPORAN TRANSAKSI DIGITAL")
-	set("A2", fmt.Sprintf("Periode: %s s.d %s",
-		ctx.From.In(a.Loc).Format("2 January 2006"), ctx.To.In(a.Loc).Format("2 January 2006")))
+	set("A2", rangeLabel(ctx.From.In(a.Loc), ctx.To.In(a.Loc)))
 	set("A3", strings.ToUpper(ctx.OutletName))
 
 	headers := []string{"No", "Transaksi Details", "Jenis Transaksi", "Sumber Dana", "Sumber Dana Tujuan",
@@ -493,7 +508,7 @@ func (a *App) CashflowReport(w http.ResponseWriter, r *http.Request) {
 	set := func(cell string, value any) { _ = f.SetCellValue(sheet, cell, value) }
 
 	set("A1", "LAPORAN CASHFLOW")
-	set("A2", "Tanggal: "+longDate(ctx.From.In(a.Loc)))
+	set("A2", periodLabel(ctx.From.In(a.Loc), ctx.To.In(a.Loc)))
 	set("A3", strings.ToUpper(ctx.OutletName))
 	set("A5", "RINGKASAN SALDO PER BANK")
 
@@ -592,7 +607,8 @@ func (a *App) WhatsAppPreview(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "*LAPORAN TRANSAKSI*\n%s\n%s\n\n", strings.ToUpper(ctx.OutletName), longDate(ctx.From.In(a.Loc)))
+	fmt.Fprintf(&b, "*LAPORAN TRANSAKSI*\n%s\n%s\n\n", strings.ToUpper(ctx.OutletName),
+		strings.TrimPrefix(strings.TrimPrefix(periodLabel(ctx.From.In(a.Loc), ctx.To.In(a.Loc)), "Tanggal: "), "Periode: "))
 	fmt.Fprintf(&b, "Total transaksi : %d\n", totalTx)
 	fmt.Fprintf(&b, "Omset           : %s\n", rupiah(omset))
 	fmt.Fprintf(&b, "Profit kotor    : %s\n", rupiah(grossProfit))

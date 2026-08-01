@@ -1,7 +1,11 @@
 package app
 
 import (
+	"context"
+	"errors"
 	"net/http"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/ledgerin/backend/internal/httpx"
 )
@@ -105,6 +109,29 @@ func (req autoAdminRequest) validate() error {
 	return nil
 }
 
+func (a *App) assertNoOverlappingRule(ctx context.Context, tenantID int64, req autoAdminRequest, excludeID int64) error {
+	if req.IsActive != nil && !*req.IsActive {
+		return nil
+	}
+	var conflict int64
+	err := a.Pool.QueryRow(ctx, `
+		SELECT id FROM auto_admin_rules
+		WHERE tenant_id = $1 AND outlet_id = $2 AND tx_type = $3
+		  AND transfer_kind IS NOT DISTINCT FROM $4
+		  AND is_active
+		  AND id <> $5
+		  AND amount_from <= $7 AND amount_to >= $6
+		LIMIT 1`,
+		tenantID, req.OutletID, req.TxType, req.TransferKind, excludeID, req.AmountFrom, req.AmountTo).Scan(&conflict)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return httpx.Unprocessable("rentang nominal beririsan dengan aturan aktif lain untuk jenis transaksi yang sama")
+}
+
 func (a *App) CreateAutoAdminRule(w http.ResponseWriter, r *http.Request) {
 	var req autoAdminRequest
 	if err := httpx.Decode(r, &req); err != nil {
@@ -117,6 +144,10 @@ func (a *App) CreateAutoAdminRule(w http.ResponseWriter, r *http.Request) {
 	}
 	id := identityOf(r)
 	if err := a.authorizeOutlet(r.Context(), id, req.OutletID); err != nil {
+		httpx.Fail(w, err)
+		return
+	}
+	if err := a.assertNoOverlappingRule(r.Context(), id.TenantID, req, 0); err != nil {
 		httpx.Fail(w, err)
 		return
 	}
@@ -162,6 +193,11 @@ func (a *App) UpdateAutoAdminRule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := a.authorizeOutlet(r.Context(), id, outletID); err != nil {
+		httpx.Fail(w, err)
+		return
+	}
+	req.OutletID = outletID
+	if err := a.assertNoOverlappingRule(r.Context(), id.TenantID, req, ruleID); err != nil {
 		httpx.Fail(w, err)
 		return
 	}

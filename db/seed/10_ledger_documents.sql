@@ -31,7 +31,7 @@ SELECT
     o.id,
     'TRX-' || lpad(g.n::text, 6, '0'),
     'transaction',
-    TIMESTAMPTZ '2026-04-10 08:15:00+07' + ((g.n - 1) * INTERVAL '20 hours'),
+    ((date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') AT TIME ZONE 'Asia/Jakarta' - INTERVAL '44 days') + INTERVAL '3 days 19 hours 15 minutes') + ((g.n - 1) * INTERVAL '8 hours'),
     u.id
 FROM g
 JOIN o ON o.rn = (g.n % 3) + 1
@@ -53,7 +53,7 @@ SELECT
     (SELECT id FROM o),
     'TRX-' || lpad(g.n::text, 6, '0'),
     'transaction',
-    TIMESTAMPTZ '2026-06-01 09:00:00+07' + ((g.n - 1) * INTERVAL '3 days'),
+    ((date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') AT TIME ZONE 'Asia/Jakarta' - INTERVAL '44 days') + INTERVAL '25 days 9 hours') + ((g.n - 1) * INTERVAL '32 hours'),
     (SELECT id FROM u)
 FROM g;
 
@@ -74,7 +74,7 @@ SELECT
     dst.id,
     'PDS-' || lpad(v.seq::text, 4, '0'),
     'balance_transfer',
-    TIMESTAMPTZ '2026-04-20 10:00:00+07' + (v.seq * INTERVAL '7 days'),
+    ((date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') AT TIME ZONE 'Asia/Jakarta' - INTERVAL '44 days') + INTERVAL '7 days 22 hours') + (v.seq * INTERVAL '30 hours'),
     (SELECT id FROM owner_user),
     v.note
 FROM (VALUES
@@ -116,7 +116,7 @@ SELECT
     o.id,
     'ADJ-' || lpad(g.n::text, 4, '0'),
     'balance_adjustment',
-    TIMESTAMPTZ '2026-05-02 11:00:00+07' + (g.n * INTERVAL '5 days'),
+    ((date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') AT TIME ZONE 'Asia/Jakarta' - INTERVAL '44 days') + INTERVAL '12 days 19 hours') + (g.n * INTERVAL '2 days'),
     u.id
 FROM g
 JOIN o ON o.rn = (g.n % 3) + 1
@@ -144,7 +144,7 @@ SELECT
     o.id,
     'HTG-' || lpad(g.n::text, 4, '0'),
     'debt',
-    TIMESTAMPTZ '2026-05-06 13:30:00+07' + (g.n * INTERVAL '6 days'),
+    ((date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') AT TIME ZONE 'Asia/Jakarta' - INTERVAL '44 days') + INTERVAL '14 days 12 hours 30 minutes') + (g.n * INTERVAL '3 days'),
     u.id
 FROM g
 JOIN o ON o.rn = (g.n % 3) + 1
@@ -172,7 +172,7 @@ SELECT
     o.id,
     'HTB-' || lpad(g.n::text, 4, '0'),
     'debt_payment',
-    TIMESTAMPTZ '2026-06-20 15:00:00+07' + (g.n * INTERVAL '4 days'),
+    ((date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') AT TIME ZONE 'Asia/Jakarta' - INTERVAL '44 days') + INTERVAL '32 days 19 hours') + (g.n * INTERVAL '2 days'),
     u.id
 FROM g
 JOIN o ON o.rn = (g.n % 3) + 1
@@ -200,7 +200,7 @@ SELECT
     o.id,
     'EXP-' || lpad(g.n::text, 4, '0'),
     'expense',
-    TIMESTAMPTZ '2026-04-25 16:00:00+07' + (g.n * INTERVAL '4 days'),
+    ((date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') AT TIME ZONE 'Asia/Jakarta' - INTERVAL '44 days') + INTERVAL '10 days 1 hour') + (g.n * INTERVAL '36 hours'),
     u.id
 FROM g
 JOIN o ON o.rn = (g.n % 3) + 1
@@ -226,7 +226,7 @@ SELECT
     s.outlet_id,
     'GAJ-' || lpad(s.rn::text, 4, '0'),
     'payroll',
-    TIMESTAMPTZ '2026-05-28 17:00:00+07',
+    ((date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') AT TIME ZONE 'Asia/Jakarta' - INTERVAL '44 days') + INTERVAL '23 days 12 hours'),
     (SELECT id FROM owner_user),
-    'Penggajian periode 2026-05'
+    'Penggajian periode ' || to_char((date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') AT TIME ZONE 'Asia/Jakarta' - INTERVAL '44 days') + INTERVAL '57 days', 'YYYY-MM')
 FROM staff_list s;

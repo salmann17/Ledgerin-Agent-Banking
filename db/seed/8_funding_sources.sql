@@ -7,7 +7,7 @@ SELECT
     v.kind,
     v.name,
     v.opening_balance,
-    TIMESTAMPTZ '2026-04-01 07:00:00+07',
+    ((date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') AT TIME ZONE 'Asia/Jakarta' - INTERVAL '44 days') + INTERVAL '3 hours'),
     v.sort_order,
     v.note
 FROM outlets o
