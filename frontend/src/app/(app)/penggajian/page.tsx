@@ -19,6 +19,7 @@ export default function PenggajianPage() {
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [outletId, setOutletId] = useState("");
   const [formOpen, setFormOpen] = useState(false);
+  const [editRow, setEditRow] = useState<PayrollRow | null>(null);
   const [payTarget, setPayTarget] = useState<PayrollRow | null>(null);
   const [notice, setNotice] = useState("");
 
@@ -69,12 +70,15 @@ export default function PenggajianPage() {
       header: "Aksi",
       align: "center",
       cell: (row) => (
-        <div className="flex justify-center gap-1.5">
+        <div className="flex flex-wrap justify-center gap-1.5">
           {row.status === "pending" ? (
             <Button variant="primary" className="px-2.5 py-1 text-sm" onClick={() => setPayTarget(row)}>Bayar</Button>
           ) : (
             <Button variant="ghost" className="px-2.5 py-1 text-sm" onClick={() => void ubahStatus(row, "pending")}>Batalkan</Button>
           )}
+          {row.status === "pending" ? (
+            <Button variant="ghost" className="px-2.5 py-1 text-sm" onClick={() => { setEditRow(row); setFormOpen(true); }}>Edit</Button>
+          ) : null}
           <Button
             variant="danger"
             className="px-2.5 py-1 text-sm"
@@ -148,13 +152,25 @@ export default function PenggajianPage() {
         emptyTitle="Belum ada data penggajian"
       />
 
-      <PayrollForm open={formOpen} onClose={() => setFormOpen(false)} onSaved={() => { refresh(); setNotice("Penggajian tersimpan."); }} />
+      <PayrollForm
+        open={formOpen}
+        edit={editRow}
+        onClose={() => { setFormOpen(false); setEditRow(null); }}
+        onSaved={() => { refresh(); setNotice(editRow ? "Penggajian diperbarui." : "Penggajian tersimpan."); }}
+      />
       <PayModal target={payTarget} onClose={() => setPayTarget(null)} onConfirm={(fundingId) => { if (payTarget) void ubahStatus(payTarget, "paid", fundingId); setPayTarget(null); }} />
     </div>
   );
 }
 
-function PayrollForm({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
+function PayrollForm({
+  open, edit, onClose, onSaved,
+}: {
+  open: boolean;
+  edit: PayrollRow | null;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   const now = new Date();
   const outlets = useData<Outlet[]>("/outlets");
   const [outletId, setOutletId] = useState("");
@@ -174,6 +190,18 @@ function PayrollForm({ open, onClose, onSaved }: { open: boolean; onClose: () =>
   useEffect(() => {
     if (!open) return;
     setError("");
+    if (edit) {
+      setOutletId(String(edit.outlet_id));
+      setUserId(String(edit.user_id));
+      setPeriodYear(edit.period_year);
+      setPeriodMonth(edit.period_month);
+      setBaseSalary(edit.base_salary);
+      setAllowance(edit.allowance);
+      setDeduction(edit.deduction);
+      setRecordAsExpense(edit.record_as_expense);
+      setNote(edit.note ?? "");
+      return;
+    }
     setOutletId("");
     setUserId("");
     setBaseSalary(0);
@@ -181,7 +209,7 @@ function PayrollForm({ open, onClose, onSaved }: { open: boolean; onClose: () =>
     setDeduction(0);
     setRecordAsExpense(true);
     setNote("");
-  }, [open]);
+  }, [open, edit]);
 
   async function submit() {
     setError("");
@@ -190,8 +218,8 @@ function PayrollForm({ open, onClose, onSaved }: { open: boolean; onClose: () =>
 
     setSaving(true);
     try {
-      await api("/payrolls", {
-        method: "POST",
+      await api(edit ? `/payrolls/${edit.id}` : "/payrolls", {
+        method: edit ? "PUT" : "POST",
         body: {
           outlet_id: Number(outletId),
           user_id: Number(userId),
@@ -217,7 +245,7 @@ function PayrollForm({ open, onClose, onSaved }: { open: boolean; onClose: () =>
     <Modal
       open={open}
       onClose={onClose}
-      title="Tambah penggajian"
+      title={edit ? "Edit penggajian" : "Tambah penggajian"}
       description="Gaji dicatat sebagai pending dulu, lalu ditandai dibayar saat uang benar-benar keluar."
       footer={
         <>

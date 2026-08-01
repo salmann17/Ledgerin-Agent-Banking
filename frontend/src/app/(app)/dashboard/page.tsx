@@ -6,13 +6,14 @@ import { buildQuery, useData } from "@/lib/hooks";
 import { DAFTAR_BULAN, rupiah, tahunPilihan } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 import type { OutletMetrics, StaffOption } from "@/lib/types";
-import { Button, Card, ErrorState, Input, KpiTile, Label, LoadingBlock, Segmented, SectionTitle, Select } from "@/components/ui";
+import { Button, Card, EmptyState, ErrorState, Input, KpiTile, Label, LoadingBlock, Segmented, SectionTitle, Select } from "@/components/ui";
 
 type SummaryResponse = { summary: OutletMetrics; outlet_count: number; period_from: string; period_to: string };
 type OutletsResponse = { outlets: { metrics: OutletMetrics; staff: StaffOption[] }[] };
 
 export default function DashboardPage() {
-  const { can } = useAuth();
+  const { can, me } = useAuth();
+  const router = useRouter();
   const now = new Date();
   const [granularity, setGranularity] = useState<"yearly" | "monthly">("monthly");
   const [year, setYear] = useState(now.getFullYear());
@@ -29,6 +30,7 @@ export default function DashboardPage() {
   const outlets = useData<OutletsResponse>(`/dashboard/outlets${query}`);
 
   const total = summary.data?.summary;
+  const tanpaToko = !outlets.loading && !outlets.error && (outlets.data?.outlets?.length ?? 0) === 0;
 
   return (
     <div className="space-y-6">
@@ -72,7 +74,7 @@ export default function DashboardPage() {
       {summary.loading ? <LoadingBlock /> : null}
       {summary.error ? <ErrorState message={summary.error.message} onRetry={() => void summary.mutate()} /> : null}
 
-      {total ? (
+      {total && !tanpaToko ? (
         <div className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <KpiTile label="Aset Cash" value={rupiah(total.asset_cash)} tone="brand" icon="💵" />
           <KpiTile label="Aset Saldo" value={rupiah(total.asset_balance)} tone="info" icon="🏦" />
@@ -104,11 +106,31 @@ export default function DashboardPage() {
         <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-faint">Rincian per cabang</h2>
         {outlets.loading ? <LoadingBlock /> : null}
         {outlets.error ? <ErrorState message={outlets.error.message} onRetry={() => void outlets.mutate()} /> : null}
-        <div className="stagger grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-          {(outlets.data?.outlets ?? []).map((card) => (
-            <OutletCard key={card.metrics.outlet_id} metrics={card.metrics} staff={card.staff} query={query} />
-          ))}
-        </div>
+        {tanpaToko ? (
+          <Card>
+            <EmptyState
+              title="Belum ada toko"
+              description={
+                me?.user.role === "owner"
+                  ? "Tambahkan toko pertama kamu untuk mulai mencatat transaksi, saldo, dan profit."
+                  : "Minta pemilik usaha menambahkan toko terlebih dahulu."
+              }
+              action={
+                me?.user.role === "owner" ? (
+                  <Button variant="primary" onClick={() => router.push("/pengaturan/user")}>
+                    Tambah toko pertama
+                  </Button>
+                ) : undefined
+              }
+            />
+          </Card>
+        ) : (
+          <div className="stagger grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+            {(outlets.data?.outlets ?? []).map((card) => (
+              <OutletCard key={card.metrics.outlet_id} metrics={card.metrics} staff={card.staff} query={query} />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -116,6 +138,7 @@ export default function DashboardPage() {
 
 function OutletCard({ metrics, staff, query }: { metrics: OutletMetrics; staff: StaffOption[]; query: string }) {
   const router = useRouter();
+  const { can } = useAuth();
   const [userId, setUserId] = useState("");
   const filtered = useData<OutletsResponse>(userId ? `/dashboard/outlets${query}${query ? "&" : "?"}user_id=${userId}` : null);
 
@@ -123,17 +146,21 @@ function OutletCard({ metrics, staff, query }: { metrics: OutletMetrics; staff: 
     ? filtered.data?.outlets.find((o) => o.metrics.outlet_id === metrics.outlet_id)?.metrics ?? metrics
     : metrics;
 
-  const rows: [string, string, boolean?][] = [
-    ["Total transaksi", shown.total_transaction.toLocaleString("id-ID")],
-    ["Omset", rupiah(shown.omset)],
-    ["Profit kotor", rupiah(shown.gross_profit)],
-    ["Pot bank + ops", rupiah(shown.bank_ops_fee)],
-    ["Pengeluaran", rupiah(shown.expense)],
-    ["Profit bersih", rupiah(shown.net_profit), true],
-    ["Aset cash", rupiah(shown.asset_cash)],
-    ["Aset saldo", rupiah(shown.asset_balance)],
-    ["Total aset", rupiah(shown.total_asset)],
-  ];
+  const rows = (
+    [
+      [true, "Total transaksi", shown.total_transaction.toLocaleString("id-ID")],
+      [can("dashboard.view_omset"), "Omset", rupiah(shown.omset)],
+      [can("dashboard.view_profit") || can("dashboard.view_gross_profit"), "Profit kotor", rupiah(shown.gross_profit)],
+      [can("dashboard.view_bank_fee") || can("dashboard.view_bank_ops_fee"), "Pot bank + ops", rupiah(shown.bank_ops_fee)],
+      [can("dashboard.view_expense"), "Pengeluaran", rupiah(shown.expense)],
+      [can("dashboard.view_net_profit") || can("dashboard.view_profit"), "Profit bersih", rupiah(shown.net_profit), true],
+      [true, "Aset cash", rupiah(shown.asset_cash)],
+      [true, "Aset saldo", rupiah(shown.asset_balance)],
+      [true, "Total aset", rupiah(shown.total_asset)],
+    ] as [boolean, string, string, boolean?][]
+  )
+    .filter(([allowed]) => allowed)
+    .map(([, label, value, highlight]) => [label, value, highlight] as [string, string, boolean?]);
 
   return (
     <Card className="lift flex flex-col gap-4">

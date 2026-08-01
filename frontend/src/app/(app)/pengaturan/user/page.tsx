@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { useData } from "@/lib/hooks";
 import type { Outlet, OutletUser, SupervisorAssignment } from "@/lib/types";
 import { DataTable, type Column } from "@/components/DataTable";
-import { Alert, Button, Card, Label, Modal, SectionTitle, Select, Toggle } from "@/components/ui";
+import { Alert, Button, Card, Input, Label, Modal, SectionTitle, Select, Toggle } from "@/components/ui";
 
 type SupervisorSettings = { supervisor_mode: "central" | "per_outlet"; assignments: SupervisorAssignment[] };
 
@@ -15,6 +15,7 @@ export default function ManajemenTokoUserPage() {
   const supervisor = useData<SupervisorSettings>("/settings/supervisor");
   const users = useData<OutletUser[]>("/users");
   const [assignOpen, setAssignOpen] = useState(false);
+  const [outletForm, setOutletForm] = useState<{ open: boolean; outlet: Outlet | null }>({ open: false, outlet: null });
   const [notice, setNotice] = useState("");
 
   async function ubahMode(mode: "central" | "per_outlet") {
@@ -47,6 +48,17 @@ export default function ManajemenTokoUserPage() {
     }
   }
 
+  async function hapusToko(outlet: Outlet) {
+    if (!window.confirm(`Hapus toko "${outlet.name}"? Toko yang sudah punya transaksi tidak bisa dihapus.`)) return;
+    try {
+      await api(`/outlets/${outlet.id}`, { method: "DELETE" });
+      setNotice("Toko dihapus.");
+      void outlets.mutate();
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Gagal menghapus toko");
+    }
+  }
+
   const columns: Column<Outlet>[] = [
     { header: "No", cell: (_r, i) => <span className="num text-sm text-faint">{i + 1}</span>, width: "56px" },
     {
@@ -54,15 +66,31 @@ export default function ManajemenTokoUserPage() {
       align: "center",
       cell: (row) => <Toggle checked={row.is_24h} onChange={(v) => void toggle24h(row, v)} label={`Toko 24 jam ${row.name}`} />,
     },
-    { header: "Nama toko", cell: (row) => <span className="text-sm font-medium">{row.name}</span> },
+    {
+      header: "Nama toko",
+      cell: (row) => (
+        <div>
+          <p className="text-sm font-semibold text-white">{row.name}</p>
+          {row.address ? <p className="text-sm text-faint">{row.address}</p> : null}
+        </div>
+      ),
+    },
     { header: "Total pegawai", align: "right", cell: (row) => <span className="num text-sm">{row.total_staff}</span> },
     {
       header: "Aksi",
       align: "center",
       cell: (row) => (
-        <Link href={`/pengaturan/user/${row.id}`} className="neu inline-flex px-3 py-1.5 text-sm text-white/85">
-          Kelola user
-        </Link>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Link href={`/pengaturan/user/${row.id}`} className="neu inline-flex px-3 py-1.5 text-sm text-white/90">
+            Kelola user
+          </Link>
+          <Button variant="ghost" className="px-3 py-1.5 text-sm" onClick={() => setOutletForm({ open: true, outlet: row })}>
+            Perbarui
+          </Button>
+          <Button variant="danger" className="px-3 py-1.5 text-sm" onClick={() => void hapusToko(row)}>
+            Hapus
+          </Button>
+        </div>
       ),
     },
   ];
@@ -118,6 +146,22 @@ export default function ManajemenTokoUserPage() {
         error={outlets.error}
         onRetry={() => void outlets.mutate()}
         emptyTitle="Belum ada toko"
+        emptyDescription="Tambahkan toko pertama kamu untuk mulai mencatat transaksi, saldo, dan profit."
+        toolbar={
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm font-semibold text-white">Daftar toko</p>
+            <Button variant="primary" onClick={() => setOutletForm({ open: true, outlet: null })}>
+              + Tambah toko
+            </Button>
+          </div>
+        }
+      />
+
+      <OutletModal
+        open={outletForm.open}
+        outlet={outletForm.outlet}
+        onClose={() => setOutletForm({ open: false, outlet: null })}
+        onSaved={(pesan) => { void outlets.mutate(); setNotice(pesan); }}
       />
 
       <AssignModal
@@ -129,6 +173,83 @@ export default function ManajemenTokoUserPage() {
         onSaved={() => { void supervisor.mutate(); setNotice("Supervisor ditugaskan."); }}
       />
     </div>
+  );
+}
+
+function OutletModal({
+  open, outlet, onClose, onSaved,
+}: {
+  open: boolean;
+  outlet: Outlet | null;
+  onClose: () => void;
+  onSaved: (pesan: string) => void;
+}) {
+  const [name, setName] = useState("");
+  const [address, setAddress] = useState("");
+  const [is24h, setIs24h] = useState(false);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setError("");
+    setName(outlet?.name ?? "");
+    setAddress(outlet?.address ?? "");
+    setIs24h(outlet?.is_24h ?? false);
+  }, [open, outlet]);
+
+  async function submit() {
+    setError("");
+    if (!name.trim()) return setError("Nama toko wajib diisi.");
+
+    setSaving(true);
+    try {
+      const body = { name: name.trim(), address: address.trim() || null, is_24h: is24h };
+      if (outlet) {
+        await api(`/outlets/${outlet.id}`, { method: "PUT", body });
+        onSaved("Toko diperbarui.");
+      } else {
+        await api("/outlets", { method: "POST", body });
+        onSaved("Toko ditambahkan. Lanjutkan dengan mengisi sumber dana di menu Saldo Awal.");
+      }
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal menyimpan toko");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={outlet ? "Perbarui toko" : "Tambah toko"}
+      description={outlet ? "Ubah nama, alamat, atau status 24 jam toko." : "Toko baru langsung tersedia di seluruh menu."}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>Batal</Button>
+          <Button variant="primary" onClick={() => void submit()} loading={saving}>Simpan</Button>
+        </>
+      }
+    >
+      {error ? <Alert tone="error">{error}</Alert> : null}
+
+      <label className="block">
+        <Label>Nama toko</Label>
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="mis. Gresik Kota" />
+      </label>
+
+      <label className="block">
+        <Label hint="opsional">Alamat</Label>
+        <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Jl. ..." />
+      </label>
+
+      <div className="flex items-center justify-between gap-3 rounded-[12px] border border-white/10 px-3.5 py-2.5">
+        <span className="text-sm">Toko buka 24 jam</span>
+        <Toggle checked={is24h} onChange={setIs24h} label="Toko buka 24 jam" />
+      </div>
+    </Modal>
   );
 }
 

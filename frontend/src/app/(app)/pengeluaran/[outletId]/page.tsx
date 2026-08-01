@@ -23,6 +23,7 @@ export default function PengeluaranOutletPage({ params }: { params: Promise<{ ou
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
   const [formOpen, setFormOpen] = useState(false);
+  const [editRow, setEditRow] = useState<ExpenseRow | null>(null);
   const [notice, setNotice] = useState("");
 
   const query = buildQuery({ page, per_page: perPage, month, year });
@@ -67,10 +68,22 @@ export default function PengeluaranOutletPage({ params }: { params: Promise<{ ou
     {
       header: "Aksi",
       align: "center",
-      cell: (row) =>
-        row.source === "manual" && can("expense.delete") ? (
-          <Button variant="danger" className="px-2.5 py-1 text-sm" onClick={() => void hapus(row.id)}>Hapus</Button>
-        ) : <span className="text-sm text-faint">—</span>,
+      cell: (row) => {
+        if (row.source !== "manual") return <span className="text-sm text-faint">—</span>;
+        const bolehEdit = can("expense.edit");
+        const bolehHapus = can("expense.delete");
+        if (!bolehEdit && !bolehHapus) return <span className="text-sm text-faint">—</span>;
+        return (
+          <div className="flex flex-wrap justify-center gap-2">
+            {bolehEdit ? (
+              <Button variant="ghost" className="px-2.5 py-1 text-sm" onClick={() => { setEditRow(row); setFormOpen(true); }}>Edit</Button>
+            ) : null}
+            {bolehHapus ? (
+              <Button variant="danger" className="px-2.5 py-1 text-sm" onClick={() => void hapus(row.id)}>Hapus</Button>
+            ) : null}
+          </div>
+        );
+      },
     },
   ];
 
@@ -99,7 +112,7 @@ export default function PengeluaranOutletPage({ params }: { params: Promise<{ ou
           </Select>
         </label>
         {can("expense.create") ? (
-          <Button variant="primary" className="ml-auto" onClick={() => setFormOpen(true)}>+ Tambah pengeluaran</Button>
+          <Button variant="primary" className="ml-auto" onClick={() => { setEditRow(null); setFormOpen(true); }}>+ Tambah pengeluaran</Button>
         ) : null}
       </Card>
 
@@ -117,19 +130,25 @@ export default function PengeluaranOutletPage({ params }: { params: Promise<{ ou
 
       <ExpenseForm
         open={formOpen}
+        edit={editRow}
         outletId={id}
         fundingSources={balances.data?.funding_sources ?? []}
-        onClose={() => setFormOpen(false)}
-        onSaved={() => { void list.mutate(); void balances.mutate(); setNotice("Pengeluaran tersimpan dan saldo terpotong."); }}
+        onClose={() => { setFormOpen(false); setEditRow(null); }}
+        onSaved={() => {
+          void list.mutate();
+          void balances.mutate();
+          setNotice(editRow ? "Pengeluaran diperbarui, saldo ikut dikoreksi." : "Pengeluaran tersimpan dan saldo terpotong.");
+        }}
       />
     </div>
   );
 }
 
 function ExpenseForm({
-  open, outletId, fundingSources, onClose, onSaved,
+  open, edit, outletId, fundingSources, onClose, onSaved,
 }: {
   open: boolean;
+  edit: ExpenseRow | null;
   outletId: number;
   fundingSources: FundingSource[];
   onClose: () => void;
@@ -145,20 +164,28 @@ function ExpenseForm({
   useEffect(() => {
     if (!open) return;
     setError("");
+    if (edit) {
+      setAmount(edit.amount);
+      setNote(edit.note ?? "");
+      setExpenseDate(tanggalInput(edit.expense_date));
+      const dipakai = fundingSources.find((f) => f.name === edit.funding_name);
+      setFundingId(dipakai ? String(dipakai.id) : "");
+      return;
+    }
     setAmount(0);
     setNote("");
     setExpenseDate(tanggalInput());
     const cash = fundingSources.find((f) => f.kind === "cash_drawer");
     setFundingId(cash ? String(cash.id) : "");
-  }, [open, fundingSources]);
+  }, [open, edit, fundingSources]);
 
   async function submit() {
     setError("");
     if (amount <= 0) return setError("Nominal wajib diisi.");
     setSaving(true);
     try {
-      await api("/expenses", {
-        method: "POST",
+      await api(edit ? `/expenses/${edit.id}` : "/expenses", {
+        method: edit ? "PUT" : "POST",
         body: {
           outlet_id: outletId,
           funding_source_id: fundingId ? Number(fundingId) : null,
@@ -182,7 +209,7 @@ function ExpenseForm({
     <Modal
       open={open}
       onClose={onClose}
-      title="Tambah pengeluaran"
+      title={edit ? "Edit pengeluaran" : "Tambah pengeluaran"}
       description="Pengeluaran memotong saldo platform yang dipilih."
       footer={
         <>

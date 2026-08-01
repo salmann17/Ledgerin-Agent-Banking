@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { useData } from "@/lib/hooks";
 import { LABEL_JENIS, LABEL_TIPE_TRANSFER } from "@/lib/format";
-import type { AutoAdminRule, FundingSource } from "@/lib/types";
+import type { AutoAdminRule, FundingSource, LedgerRow } from "@/lib/types";
 import { Alert, Button, Label, Modal, MoneyInput, Select, Textarea } from "./ui";
 
 const JENIS = ["cash_withdrawal", "transfer", "transfer_service", "pulsa", "agent_fee", "digital_payment", "operational"] as const;
@@ -25,12 +25,14 @@ export function TransactionForm({
   onSaved,
   outletId,
   fundingSources,
+  edit,
 }: {
   open: boolean;
   onClose: () => void;
   onSaved: () => void;
   outletId: number;
   fundingSources: FundingSource[];
+  edit?: LedgerRow | null;
 }) {
   const [txType, setTxType] = useState<Jenis>("cash_withdrawal");
   const [transferKind, setTransferKind] = useState("same_bank");
@@ -52,7 +54,26 @@ export function TransactionForm({
   const cashDefault = useMemo(() => fundingSources.find((f) => f.kind === "cash_drawer")?.id, [fundingSources]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !edit) return;
+    setError("");
+    setTxType(edit.kind as Jenis);
+    setTransferKind(edit.transfer_kind ?? "same_bank");
+    setAmount(edit.amount);
+    setAdminIn(edit.admin_in);
+    setAdminOut(edit.admin_out);
+    setAdminCounter(edit.admin_counter);
+    setAdminBank(edit.admin_bank);
+    setCostPrice(edit.cost_price);
+    setSellPrice(edit.sell_price);
+    setNote(edit.note ?? "");
+    const sumber = fundingSources.find((f) => f.name === edit.source_name);
+    const tujuan = fundingSources.find((f) => f.name === edit.destination_name);
+    setSourceId(sumber ? String(sumber.id) : "");
+    setDestinationId(tujuan ? String(tujuan.id) : "");
+  }, [open, edit, fundingSources]);
+
+  useEffect(() => {
+    if (!open || edit) return;
     setError("");
     setAmount(0);
     setAdminIn(0);
@@ -64,7 +85,7 @@ export function TransactionForm({
     setNote("");
     setSourceId(cashDefault ? String(cashDefault) : "");
     setDestinationId("");
-  }, [open, txType, cashDefault]);
+  }, [open, edit, txType, cashDefault]);
 
   useEffect(() => {
     if (!autoAdmin?.auto_admin_enabled || amount <= 0) return;
@@ -103,11 +124,13 @@ export function TransactionForm({
     if (txType === "transfer_service" && adminCounter <= 0) return setError("Admin jasa transfer wajib diisi.");
     if ((txType === "pulsa" || txType === "digital_payment") && (costPrice <= 0 || sellPrice <= 0))
       return setError("Harga modal dan harga jual wajib diisi.");
+    if (PERLU_SUMBER[txType] && PERLU_TUJUAN[txType] && sourceId && sourceId === destinationId)
+      return setError("Sumber dana dan terima dana tidak boleh platform yang sama.");
 
     setSaving(true);
     try {
-      await api("/transactions", {
-        method: "POST",
+      await api(edit ? `/transactions/${edit.id}` : "/transactions", {
+        method: edit ? "PUT" : "POST",
         body: {
           outlet_id: outletId,
           tx_type: txType,
@@ -139,13 +162,17 @@ export function TransactionForm({
     <Modal
       open={open}
       onClose={onClose}
-      title="Tambah transaksi"
-      description="Field akan menyesuaikan jenis transaksi yang dipilih."
+      title={edit ? `Edit transaksi ${edit.doc_no}` : "Tambah transaksi"}
+      description={
+        edit
+          ? "Transaksi lama dibatalkan dan diganti dokumen baru, saldo ikut dikoreksi otomatis."
+          : "Field akan menyesuaikan jenis transaksi yang dipilih."
+      }
       wide
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Batal</Button>
-          <Button variant="primary" onClick={() => void submit()} loading={saving}>Simpan transaksi</Button>
+          <Button variant="primary" onClick={() => void submit()} loading={saving}>{edit ? "Simpan perubahan" : "Simpan transaksi"}</Button>
         </>
       }
     >

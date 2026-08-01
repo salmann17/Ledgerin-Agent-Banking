@@ -61,7 +61,7 @@ export default function PengaturanStrukPage() {
     }
   }
 
-  const logoUrl = settings.data?.logo_path ? `${API_URL.replace("/api/v1", "")}/uploads/${settings.data.logo_path}` : null;
+  const logoUrl = settings.data?.logo_path ? `${API_URL.replace("/api", "")}/uploads/${settings.data.logo_path}` : null;
 
   return (
     <div className="space-y-5">

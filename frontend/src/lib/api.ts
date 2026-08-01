@@ -1,4 +1,4 @@
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080/api/v1";
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080/api";
 
 const TOKEN_KEY = "ledgerin.access_token";
 const REFRESH_KEY = "ledgerin.refresh_token";

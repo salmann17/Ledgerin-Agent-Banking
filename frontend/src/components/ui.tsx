@@ -234,9 +234,9 @@ export function Modal({
   if (!open) return null;
 
   return (
-    <div className="animate-fade fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6">
+    <div className="animate-fade fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/80 p-0 backdrop-blur-md sm:items-center sm:p-6">
       <div
-        className={`glass animate-pop my-0 w-full ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"} max-h-[92vh] overflow-y-auto rounded-b-none p-5 sm:rounded-[18px]`}
+        className={`animate-pop my-0 w-full ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"} max-h-[92vh] overflow-y-auto rounded-b-none border border-white/14 bg-[color:var(--color-surface)] p-5 shadow-[0_28px_60px_-20px_rgba(0,0,0,0.95)] sm:rounded-[18px]`}
         role="dialog"
         aria-modal="true"
       >

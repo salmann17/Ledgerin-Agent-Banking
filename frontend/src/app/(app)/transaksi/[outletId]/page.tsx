@@ -33,6 +33,7 @@ export default function TransaksiOutletPage({ params }: { params: Promise<{ outl
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [formOpen, setFormOpen] = useState(false);
+  const [editRow, setEditRow] = useState<LedgerRow | null>(null);
   const [waMessage, setWaMessage] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
 
@@ -96,11 +97,13 @@ export default function TransaksiOutletPage({ params }: { params: Promise<{ outl
     { header: "No Transaksi", cell: (row) => <span className="num text-sm">{row.doc_no}</span> },
     {
       header: "Sumber Dana",
-      cell: (row) => (
-        <span className="text-sm">
-          {row.source_name ?? row.entries[0]?.funding_name ?? "-"} → {row.destination_name ?? row.entries[row.entries.length - 1]?.funding_name ?? "-"}
-        </span>
-      ),
+      cell: (row) => {
+        const nama = [...new Set(row.entries.map((e) => e.funding_name))];
+        const asal = row.source_name ?? (nama.length > 1 ? nama[0] : null);
+        const tujuan = row.destination_name ?? (nama.length > 1 ? nama[nama.length - 1] : null);
+        if (asal && tujuan && asal !== tujuan) return <span className="text-sm">{asal} → {tujuan}</span>;
+        return <span className="text-sm">{asal ?? tujuan ?? nama[0] ?? "-"}</span>;
+      },
     },
     { header: "Jenis", cell: (row) => <span className="text-sm">{labelJenis(row.kind)}</span> },
     {
@@ -146,12 +149,26 @@ export default function TransaksiOutletPage({ params }: { params: Promise<{ outl
     {
       header: "Aksi",
       align: "center",
-      cell: (row) =>
-        row.doc_type === "transaction" && can("transaction.delete") ? (
-          <Button variant="danger" className="px-2.5 py-1 text-sm" onClick={() => void hapus(row.id)}>
-            Batalkan
-          </Button>
-        ) : <span className="text-sm text-faint">—</span>,
+      cell: (row) => {
+        if (row.doc_type !== "transaction") return <span className="text-sm text-faint">—</span>;
+        const bolehEdit = can("transaction.edit");
+        const bolehHapus = can("transaction.delete");
+        if (!bolehEdit && !bolehHapus) return <span className="text-sm text-faint">—</span>;
+        return (
+          <div className="flex flex-wrap justify-center gap-2">
+            {bolehEdit ? (
+              <Button variant="ghost" className="px-2.5 py-1 text-sm" onClick={() => { setEditRow(row); setFormOpen(true); }}>
+                Edit
+              </Button>
+            ) : null}
+            {bolehHapus ? (
+              <Button variant="danger" className="px-2.5 py-1 text-sm" onClick={() => void hapus(row.id)}>
+                Batalkan
+              </Button>
+            ) : null}
+          </div>
+        );
+      },
     },
   ];
 
@@ -192,7 +209,7 @@ export default function TransaksiOutletPage({ params }: { params: Promise<{ outl
 
       <Card soft className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" onClick={() => setFormOpen(true)}>+ Tambah transaksi</Button>
+          <Button variant="primary" onClick={() => { setEditRow(null); setFormOpen(true); }}>+ Tambah transaksi</Button>
           {can("transaction.export_excel") ? (
             <>
               <Button onClick={() => void unduh("transactions")}>Export Excel</Button>
@@ -258,8 +275,9 @@ export default function TransaksiOutletPage({ params }: { params: Promise<{ outl
 
       <TransactionForm
         open={formOpen}
-        onClose={() => setFormOpen(false)}
-        onSaved={refresh}
+        edit={editRow}
+        onClose={() => { setFormOpen(false); setEditRow(null); }}
+        onSaved={() => { refresh(); setNotice(editRow ? "Transaksi diperbarui, saldo ikut dikoreksi." : "Transaksi tersimpan."); }}
         outletId={id}
         fundingSources={balances.data?.funding_sources ?? []}
       />

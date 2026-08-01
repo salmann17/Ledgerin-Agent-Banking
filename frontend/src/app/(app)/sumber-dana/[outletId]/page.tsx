@@ -16,6 +16,7 @@ export default function SumberDanaOutletPage({ params }: { params: Promise<{ out
 
   const [search, setSearch] = useState("");
   const [formOpen, setFormOpen] = useState(false);
+  const [editRow, setEditRow] = useState<FundingSource | null>(null);
   const [ordering, setOrdering] = useState(false);
   const [order, setOrder] = useState<number[]>([]);
   const [notice, setNotice] = useState("");
@@ -116,8 +117,17 @@ export default function SumberDanaOutletPage({ params }: { params: Promise<{ out
               {funding.note ? <div className="pt-1 text-faint">{funding.note}</div> : null}
             </dl>
 
-            {!ordering && can("funding_source.delete") ? (
-              <Button variant="danger" className="py-1.5 text-sm" onClick={() => void hapus(funding.id)}>Hapus</Button>
+            {!ordering && (can("funding_source.edit") || can("funding_source.delete")) ? (
+              <div className="flex gap-2">
+                {can("funding_source.edit") ? (
+                  <Button variant="ghost" className="flex-1 py-1.5 text-sm" onClick={() => { setEditRow(funding); setFormOpen(true); }}>
+                    Edit
+                  </Button>
+                ) : null}
+                {can("funding_source.delete") ? (
+                  <Button variant="danger" className="flex-1 py-1.5 text-sm" onClick={() => void hapus(funding.id)}>Hapus</Button>
+                ) : null}
+              </div>
             ) : null}
           </Card>
         ))}
@@ -125,15 +135,24 @@ export default function SumberDanaOutletPage({ params }: { params: Promise<{ out
 
       <FundingForm
         open={formOpen}
+        edit={editRow}
         outletId={id}
-        onClose={() => setFormOpen(false)}
-        onSaved={() => { void list.mutate(); setNotice("Sumber dana ditambahkan."); }}
+        onClose={() => { setFormOpen(false); setEditRow(null); }}
+        onSaved={() => { void list.mutate(); setNotice(editRow ? "Sumber dana diperbarui." : "Sumber dana ditambahkan."); }}
       />
     </div>
   );
 }
 
-function FundingForm({ open, outletId, onClose, onSaved }: { open: boolean; outletId: number; onClose: () => void; onSaved: () => void }) {
+function FundingForm({
+  open, edit, outletId, onClose, onSaved,
+}: {
+  open: boolean;
+  edit: FundingSource | null;
+  outletId: number;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   const [kind, setKind] = useState("bank");
   const [name, setName] = useState("");
   const [balance, setBalance] = useState(0);
@@ -145,22 +164,37 @@ function FundingForm({ open, outletId, onClose, onSaved }: { open: boolean; outl
   useEffect(() => {
     if (!open) return;
     setError("");
+    if (edit) {
+      setKind(edit.kind);
+      setName(edit.name);
+      setBalance(edit.balance);
+      setSetAsOpening(true);
+      setNote(edit.note ?? "");
+      return;
+    }
     setKind("bank");
     setName("");
     setBalance(0);
     setSetAsOpening(true);
     setNote("");
-  }, [open]);
+  }, [open, edit]);
 
   async function submit() {
     setError("");
     if (!name.trim()) return setError("Nama platform wajib diisi.");
     setSaving(true);
     try {
-      await api(`/outlets/${outletId}/funding-sources`, {
-        method: "POST",
-        body: { kind, name: name.trim(), balance, set_as_opening: setAsOpening, note: note || null },
-      });
+      if (edit) {
+        await api(`/funding-sources/${edit.id}`, {
+          method: "PUT",
+          body: { kind, name: name.trim(), note: note || null },
+        });
+      } else {
+        await api(`/outlets/${outletId}/funding-sources`, {
+          method: "POST",
+          body: { kind, name: name.trim(), balance, set_as_opening: setAsOpening, note: note || null },
+        });
+      }
       onSaved();
       onClose();
     } catch (err) {
@@ -174,8 +208,8 @@ function FundingForm({ open, outletId, onClose, onSaved }: { open: boolean; outl
     <Modal
       open={open}
       onClose={onClose}
-      title="Tambah master bank / platform"
-      description="Platform baru langsung tersedia di seluruh dropdown sumber dana."
+      title={edit ? `Edit ${edit.name}` : "Tambah master bank / platform"}
+      description={edit ? "Saldo tidak diubah dari sini — pakai menu Ambil & Tambah Saldo agar mutasinya tercatat." : "Platform baru langsung tersedia di seluruh dropdown sumber dana."}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Batal</Button>
@@ -200,18 +234,22 @@ function FundingForm({ open, outletId, onClose, onSaved }: { open: boolean; outl
         </label>
       </div>
 
-      <label className="block">
-        <Label>Saldo</Label>
-        <MoneyInput value={balance} onValueChange={setBalance} />
-      </label>
+      {edit ? null : (
+        <>
+          <label className="block">
+            <Label>Saldo</Label>
+            <MoneyInput value={balance} onValueChange={setBalance} />
+          </label>
 
-      <div className="flex items-center justify-between gap-3 rounded-[14px] border border-white/10 px-3.5 py-3">
-        <div>
-          <p className="text-sm">Jadikan saldo awal</p>
-          <p className="text-sm text-faint">Saldo ini dicatat sebagai baseline pembukuan platform.</p>
-        </div>
-        <Toggle checked={setAsOpening} onChange={setSetAsOpening} label="Jadikan saldo awal" />
-      </div>
+          <div className="flex items-center justify-between gap-3 rounded-[14px] border border-white/10 px-3.5 py-3">
+            <div>
+              <p className="text-sm">Jadikan saldo awal</p>
+              <p className="text-sm text-faint">Saldo ini dicatat sebagai baseline pembukuan platform.</p>
+            </div>
+            <Toggle checked={setAsOpening} onChange={setSetAsOpening} label="Jadikan saldo awal" />
+          </div>
+        </>
+      )}
 
       <label className="block">
         <Label hint="opsional">Keterangan</Label>
