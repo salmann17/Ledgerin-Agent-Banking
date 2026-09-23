@@ -58,6 +58,16 @@ Seeder baru dijalankan **saat akan mulai QA testing**, supaya tidak perlu diisi 
 for f in $(ls db/seed/*.sql | sort -t/ -k3 -n); do psql -U postgres -d ledgerin -v ON_ERROR_STOP=1 -f "$f"; done
 ```
 
+Atau pakai skrip pembantu yang sudah mengurutkan sendiri dan berjalan di atas container `docker compose`:
+
+```bash
+docker compose up -d
+bash db/apply.sh --reset --seed   # drop schema, struktur, lalu seeder
+bash db/apply.sh                  # struktur saja
+```
+
+Seeding memakan ~23 detik (~8.900 dokumen / ~16.400 baris mutasi).
+
 Urutan eksekusi: `1, 2, 3, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24`.
 
 Dua catatan penomoran:
@@ -73,17 +83,37 @@ Dua catatan penomoran:
 | Outlet | 4 (3 + 1) | pilih toko, pindah toko, dashboard multi-cabang |
 | User | 12 | 4 role, 1 pegawai nonaktif, mode supervisor pusat & per-cabang |
 | Sumber dana | 23 | jumlah platform berbeda per outlet (5–7) |
-| Transaksi | 132 | pagination 10/15/25/50, filter jenis/platform/pegawai/tanggal, rentang Apr–Jul 2026 |
-| Pindah saldo | 12 | 8 internal + 4 lintas cabang (dua sisi saldo) |
+| Transaksi | ~8.600 | pagination 10/15/25/50, filter jenis/platform/pegawai/tanggal, deteksi N+1 |
+| Pindah saldo | 12 manual + 200 top up | 8 internal + 4 lintas cabang + top up saldo pulsa/e-wallet |
 | Ambil/tambah saldo | 15 | balancing = penambahan − pengurangan |
 | Pengeluaran | 30 | 20 manual + 4 dari hutang + 6 dari gaji |
 | Hutang | 8 | 4 lunas + 4 belum, sebagian dicatat sebagai pengeluaran |
-| Penggajian | 12 | 6 dibayar (Mei) + 6 pending (Juni) |
+| Penggajian | 12 | 6 dibayar (bulan lalu) + 6 pending (bulan berjalan) |
 | Pelanggan / bank / struk / aturan admin | 13 / 7 / 9 / 11 | master data & form |
 
-Akun demo (tenant "Agen Jaya Makmur"): `budi@agenjaya.id` (owner), `siti@agenjaya.id` (supervisor pusat), `andi@agenjaya.id` (admin outlet), `dewi@agenjaya.id` (pegawai). Tenant kedua: `hartono@berkahdigital.id`.
+Akun demo (tenant "Agen Jaya Makmur"): `budi@agenjaya.id` (owner), `siti@agenjaya.id` (supervisor pusat), `andi@agenjaya.id` (admin outlet), `dewi@agenjaya.id` (pegawai). Tenant kedua: `hartono@berkahdigital.id`. **Semua user demo memakai password `password123`** (hash bcrypt asli sudah ada di seeder).
 
-> **Password belum bisa dipakai login.** Kolom `password_hash` diisi placeholder karena algoritma hashing (bcrypt / argon2 dan cost-nya) adalah keputusan Backend, bukan Database. Setelah BE menetapkannya, isi ulang hash seluruh user demo dengan satu `UPDATE` sebelum QA mulai.
+### Seluruh tanggal relatif terhadap `now()`
+
+Tidak ada tanggal yang di-hardcode. Transaksi tersebar 40 hari ke belakang sampai hari seeding, 210 transaksi/hari untuk 3 outlet (70/outlet/hari) pada jam 07:00–21:00. Baris yang jatuh setelah `now()` sengaja tidak dibuat, jadi tidak akan pernah ada dokumen bertanggal masa depan — karena itu jumlah transaksi bergeser sedikit tiap kali seeding.
+
+Gaji dibayar tanggal 5 bulan berjalan (mundur ke bulan sebelumnya bila tanggal itu belum lewat), dengan periode gaji satu bulan sebelum tanggal bayar. Baris `pending` memakai bulan berjalan.
+
+### Aturan anti-korelasi — WAJIB dibaca sebelum mengubah seeder
+
+Outlet dipilih dengan `n % 3`. Maka setiap pembagian lain yang harus merata **wajib memakai pembagi koprima terhadap 3**, atau memakai `n / 3` supaya lepas dari pembagian outlet:
+
+| yang dibagi | rumus | alasan |
+|---|---|---|
+| jenis transaksi | `n % 101` | 101 prima → ketujuh jenis muncul di ketiga outlet |
+| nominal dasar | `n % 23` | 23 prima |
+| bank / server pulsa / e-wallet | `(n / 3) % total` | lepas dari pembagian outlet |
+
+Melanggar aturan ini menghasilkan data yang tampak wajar tapi timpang — misalnya seluruh transaksi satu outlet terkunci ke satu bank, atau satu jenis transaksi tidak pernah muncul di outlet tertentu. Keduanya sudah pernah terjadi di proyek ini. Rincian di `memory/schema_v2.md`.
+
+### Keseimbangan saldo
+
+Server pulsa dan e-wallet hanya berkurang saat dipakai, jadi tiap platform mendapat 20 dokumen top up (`TOP-xxxx`) dari laci cash setiap 2 hari. Nominalnya **dihitung dari drain sebenarnya** (`SUM(cost_price)` transaksi terkait) plus margin 8%, sehingga otomatis menyesuaikan bila volume transaksi diubah.
 
 ---
 
@@ -104,7 +134,7 @@ Beberapa aturan bisnis sengaja ditegakkan di level DB agar tidak bisa bocor lewa
 
 - Tulis dokumen + mutasi + update cache saldo dalam **satu transaksi DB**, kunci baris `funding_source_balances` dengan `SELECT ... FOR UPDATE` urut `funding_source_id` menaik (mencegah deadlock pada pindah saldo lintas cabang).
 - Hapus data keuangan = **void + mutasi pembalik**, bukan `DELETE`.
-- Arah mutasi mengikuti kontrak: `source_funding_id` adalah platform yang **berkurang**, `destination_funding_id` yang **bertambah**. Rumus lengkap per jenis ada di `memory/schema_v1.md`.
+- Arah mutasi mengikuti kontrak: `source_funding_id` adalah platform yang **berkurang**, `destination_funding_id` yang **bertambah**. Rumus lengkap per jenis ada di `memory/schema_v2.md`.
 - Rekonsiliasi cache saldo (untuk QA / audit):
   ```sql
   SELECT b.funding_source_id, b.balance, sum(e.delta) AS ledger

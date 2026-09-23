@@ -2,16 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { buildQuery, useData, useList } from "@/lib/hooks";
 import { DAFTAR_BULAN, namaBulan, rupiah, tahunPilihan, tanggalSingkat } from "@/lib/format";
 import type { FundingSource, Outlet, PayrollRow, StaffOption } from "@/lib/types";
 import { DataTable, type Column } from "@/components/DataTable";
-import { Alert, Button, Card, KpiTile, Label, Modal, MoneyInput, SectionTitle, Select, StatusPill, Textarea, Toggle } from "@/components/ui";
+import { Alert, Button, Card, EmptyState, KpiTile, Label, Modal, MoneyInput, SectionTitle, Select, StatusPill, Textarea, Toggle } from "@/components/ui";
 
 type Summary = { total_month: number; total_year: number; paid_count: number; pending_count: number };
 type BalancesResponse = { funding_sources: FundingSource[] };
 
 export default function PenggajianPage() {
+  const { me } = useAuth();
+  const boleh = me ? me.user.role === "owner" || me.user.role === "supervisor" : true;
   const now = new Date();
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(15);
@@ -23,8 +26,8 @@ export default function PenggajianPage() {
   const [payTarget, setPayTarget] = useState<PayrollRow | null>(null);
   const [notice, setNotice] = useState("");
 
-  const summary = useData<Summary>(`/payrolls/summary${buildQuery({ year, month })}`);
-  const list = useList<PayrollRow[]>(`/payrolls${buildQuery({ page, per_page: perPage, year, month, outlet_id: outletId })}`);
+  const summary = useData<Summary>(boleh ? `/payrolls/summary${buildQuery({ year, month })}` : null);
+  const list = useList<PayrollRow[]>(boleh ? `/payrolls${buildQuery({ page, per_page: perPage, year, month, outlet_id: outletId })}` : null);
   const outlets = useData<Outlet[]>("/outlets");
 
   function refresh() {
@@ -99,6 +102,20 @@ export default function PenggajianPage() {
       ),
     },
   ];
+
+  if (!boleh) {
+    return (
+      <div className="space-y-5">
+        <SectionTitle title="Penggajian Karyawan" description="Kelola gaji pegawai seluruh cabang." />
+        <Card>
+          <EmptyState
+            title="Kamu tidak punya akses ke penggajian"
+            description="Data gaji hanya bisa dilihat pemilik usaha dan supervisor. Hubungi pemilik usaha bila kamu memang perlu mengaksesnya."
+          />
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">

@@ -198,7 +198,7 @@ func (a *App) reportRows(r *http.Request, ctx reportContext) ([]ledgerRow, error
 	}
 	for i := range list {
 		list[i].Entries = entries[list[i].ID]
-		list[i].CashDirection = cashDirection(list[i].Entries)
+		list[i].CashDirection = cashDirection(list[i].Entries, ctx.OutletID)
 	}
 	return list, nil
 }

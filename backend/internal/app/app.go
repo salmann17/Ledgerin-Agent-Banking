@@ -64,6 +64,71 @@ func (a *App) can(ctx context.Context, id auth.Identity, key string) error {
 	return nil
 }
 
+func roleOf(id auth.Identity) string {
+	if id.Role == "supervisor" {
+		return "supervisor"
+	}
+	return "staff"
+}
+
+func (a *App) storedPermissions(ctx context.Context, tenantID int64, role string) (map[string]bool, error) {
+	rows, err := a.Pool.Query(ctx, `
+		SELECT permission_key, allowed FROM role_permissions
+		WHERE tenant_id = $1 AND role = $2`, tenantID, role)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	stored := map[string]bool{}
+	for rows.Next() {
+		var key string
+		var allowed bool
+		if err := rows.Scan(&key, &allowed); err != nil {
+			return nil, err
+		}
+		stored[key] = allowed
+	}
+	return stored, rows.Err()
+}
+
+func (a *App) gateFields(ctx context.Context, id auth.Identity, gates map[string][]string) (map[string]bool, error) {
+	visible := make(map[string]bool, len(gates))
+	if id.Role == "owner" {
+		for field := range gates {
+			visible[field] = true
+		}
+		return visible, nil
+	}
+
+	role := roleOf(id)
+	catalog := map[string]bool{}
+	for _, item := range permissionsFor(role) {
+		catalog[item.Key] = item.Default
+	}
+	stored, err := a.storedPermissions(ctx, id.TenantID, role)
+	if err != nil {
+		return nil, err
+	}
+
+	for field, keys := range gates {
+		known, allowed := false, false
+		for _, key := range keys {
+			def, exists := catalog[key]
+			if !exists {
+				continue
+			}
+			known = true
+			if value, ok := stored[key]; ok {
+				allowed = allowed || value
+			} else {
+				allowed = allowed || def
+			}
+		}
+		visible[field] = !known || allowed
+	}
+	return visible, nil
+}
+
 func (a *App) authorizeOutlet(ctx context.Context, id auth.Identity, outletID int64) error {
 	var exists bool
 	err := a.Pool.QueryRow(ctx, `

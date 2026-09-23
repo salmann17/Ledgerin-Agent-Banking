@@ -106,8 +106,8 @@ func (a *App) Router() http.Handler {
 			r.With(a.requirePermission("expense.edit")).Put("/expenses/{expenseID}", a.UpdateExpense)
 			r.With(a.requirePermission("expense.delete")).Delete("/expenses/{expenseID}", a.DeleteExpense)
 
-			r.Get("/payrolls", a.ListPayrolls)
-			r.Get("/payrolls/summary", a.PayrollSummary)
+			r.With(a.requireRole("owner", "supervisor")).Get("/payrolls", a.ListPayrolls)
+			r.With(a.requireRole("owner", "supervisor")).Get("/payrolls/summary", a.PayrollSummary)
 			r.With(a.requireRole("owner", "supervisor")).Post("/payrolls", a.CreatePayroll)
 			r.With(a.requireRole("owner", "supervisor")).Put("/payrolls/{payrollID}", a.UpdatePayroll)
 			r.With(a.requireRole("owner", "supervisor")).Patch("/payrolls/{payrollID}/status", a.UpdatePayrollStatus)

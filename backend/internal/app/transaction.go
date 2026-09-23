@@ -14,6 +14,8 @@ import (
 type ledgerEntryView struct {
 	FundingSourceID int64  `json:"funding_source_id"`
 	FundingName     string `json:"funding_name"`
+	FundingKind     string `json:"funding_kind"`
+	OutletID        int64  `json:"outlet_id"`
 	Delta           int64  `json:"delta"`
 	BalanceBefore   int64  `json:"balance_before"`
 	BalanceAfter    int64  `json:"balance_after"`
@@ -37,6 +39,7 @@ type ledgerRow struct {
 	AdminOut        int64             `json:"admin_out"`
 	AdminCounter    int64             `json:"admin_counter"`
 	AdminBank       int64             `json:"admin_bank"`
+	AdminAmount     int64             `json:"admin_amount"`
 	CostPrice       int64             `json:"cost_price"`
 	SellPrice       int64             `json:"sell_price"`
 	GrossProfit     int64             `json:"gross_profit"`
@@ -93,21 +96,48 @@ func (a *App) ListTransactions(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := a.Pool.Query(r.Context(), `
-		SELECT d.id, d.doc_no, d.doc_type, COALESCE(tx.tx_type, d.doc_type), d.status, d.occurred_at,
-		       d.outlet_id, d.created_by, u.full_name, tx.transfer_kind,
-		       src.name, dst.name,
-		       COALESCE(tx.amount,0), COALESCE(tx.admin_in,0), COALESCE(tx.admin_out,0),
-		       COALESCE(tx.admin_counter,0), COALESCE(tx.admin_bank,0),
-		       COALESCE(tx.cost_price,0), COALESCE(tx.sell_price,0), COALESCE(tx.gross_profit,0),
-		       d.note
-		FROM ledger_documents d
-		LEFT JOIN transactions tx ON tx.document_id = d.id
-		LEFT JOIN users u ON u.id = d.created_by
-		LEFT JOIN funding_sources src ON src.id = tx.source_funding_id
-		LEFT JOIN funding_sources dst ON dst.id = tx.destination_funding_id
-		WHERE `+where+`
-		ORDER BY d.occurred_at DESC, d.id DESC
-		LIMIT $8 OFFSET $9`,
+		WITH page AS (
+			SELECT d.id, d.doc_no, d.doc_type, COALESCE(tx.tx_type, d.doc_type) AS kind,
+			       d.status, d.occurred_at, d.outlet_id, d.created_by, tx.transfer_kind,
+			       tx.source_funding_id, tx.destination_funding_id, tx.amount AS tx_amount,
+			       COALESCE(tx.admin_in,0) AS admin_in, COALESCE(tx.admin_out,0) AS admin_out,
+			       COALESCE(tx.admin_counter,0) AS admin_counter, COALESCE(tx.admin_bank,0) AS admin_bank,
+			       COALESCE(tx.cost_price,0) AS cost_price, COALESCE(tx.sell_price,0) AS sell_price,
+			       COALESCE(tx.gross_profit,0) AS gross_profit, d.note
+			FROM ledger_documents d
+			LEFT JOIN transactions tx ON tx.document_id = d.id
+			WHERE `+where+`
+			ORDER BY d.occurred_at DESC, d.id DESC
+			LIMIT $8 OFFSET $9
+		)
+		SELECT p.id, p.doc_no, p.doc_type, p.kind, p.status, p.occurred_at,
+		       p.outlet_id, p.created_by, u.full_name, p.transfer_kind,
+		       COALESCE(src.name, btf.name, exf.name, pyf.name, dbf.name,
+		                CASE WHEN ba.kind = 'withdrawal' THEN baf.name END),
+		       COALESCE(dst.name, btt.name, dpf.name,
+		                CASE WHEN ba.kind = 'deposit' THEN baf.name END),
+		       COALESCE(p.tx_amount, bt.amount, ba.amount, ex.amount, py.total_salary, db.amount, dp.amount, 0),
+		       p.admin_in, p.admin_out, p.admin_counter, p.admin_bank,
+		       COALESCE(bt.admin_amount, ba.admin_amount, 0),
+		       p.cost_price, p.sell_price, p.gross_profit, p.note
+		FROM page p
+		LEFT JOIN balance_transfers bt ON bt.document_id = p.id
+		LEFT JOIN balance_adjustments ba ON ba.document_id = p.id
+		LEFT JOIN expenses ex ON ex.document_id = p.id
+		LEFT JOIN payrolls py ON py.document_id = p.id
+		LEFT JOIN debts db ON db.document_id = p.id
+		LEFT JOIN debt_payments dp ON dp.document_id = p.id
+		LEFT JOIN users u ON u.id = p.created_by
+		LEFT JOIN funding_sources src ON src.id = p.source_funding_id
+		LEFT JOIN funding_sources dst ON dst.id = p.destination_funding_id
+		LEFT JOIN funding_sources btf ON btf.id = bt.from_funding_id
+		LEFT JOIN funding_sources btt ON btt.id = bt.to_funding_id
+		LEFT JOIN funding_sources baf ON baf.id = ba.funding_source_id
+		LEFT JOIN funding_sources exf ON exf.id = ex.funding_source_id
+		LEFT JOIN funding_sources pyf ON pyf.id = py.funding_source_id
+		LEFT JOIN funding_sources dbf ON dbf.id = db.funding_source_id
+		LEFT JOIN funding_sources dpf ON dpf.id = dp.funding_source_id
+		ORDER BY p.occurred_at DESC, p.id DESC`,
 		append(args, perPage, (page-1)*perPage)...)
 	if err != nil {
 		httpx.Fail(w, err)
@@ -123,7 +153,7 @@ func (a *App) ListTransactions(w http.ResponseWriter, r *http.Request) {
 			&row.OutletID, &row.CreatedByID, &row.CreatedByName, &row.TransferKind,
 			&row.SourceName, &row.DestinationName,
 			&row.Amount, &row.AdminIn, &row.AdminOut, &row.AdminCounter, &row.AdminBank,
-			&row.CostPrice, &row.SellPrice, &row.GrossProfit, &row.Note); err != nil {
+			&row.AdminAmount, &row.CostPrice, &row.SellPrice, &row.GrossProfit, &row.Note); err != nil {
 			httpx.Fail(w, err)
 			return
 		}
@@ -141,10 +171,18 @@ func (a *App) ListTransactions(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, err)
 		return
 	}
+	visible, err := a.gateFields(r.Context(), id, transactionGates)
+	if err != nil {
+		httpx.Fail(w, err)
+		return
+	}
 	for i := range list {
 		if found, ok := entries[list[i].ID]; ok {
 			list[i].Entries = found
-			list[i].CashDirection = cashDirection(found)
+			list[i].CashDirection = cashDirection(found, outletID)
+		}
+		if !visible["profit"] {
+			list[i].GrossProfit = 0
 		}
 	}
 
@@ -157,7 +195,8 @@ func (a *App) entriesByDocument(ctx context.Context, tenantID int64, documentIDs
 		return result, nil
 	}
 	rows, err := a.Pool.Query(ctx, `
-		SELECT e.document_id, e.funding_source_id, fs.name, e.delta, e.balance_before, e.balance_after
+		SELECT e.document_id, e.funding_source_id, fs.name, fs.kind, e.outlet_id,
+		       e.delta, e.balance_before, e.balance_after
 		FROM ledger_entries e
 		JOIN funding_sources fs ON fs.id = e.funding_source_id
 		WHERE e.tenant_id = $1 AND e.document_id = ANY($2)
@@ -169,7 +208,8 @@ func (a *App) entriesByDocument(ctx context.Context, tenantID int64, documentIDs
 	for rows.Next() {
 		var docID int64
 		var e ledgerEntryView
-		if err := rows.Scan(&docID, &e.FundingSourceID, &e.FundingName, &e.Delta, &e.BalanceBefore, &e.BalanceAfter); err != nil {
+		if err := rows.Scan(&docID, &e.FundingSourceID, &e.FundingName, &e.FundingKind, &e.OutletID,
+			&e.Delta, &e.BalanceBefore, &e.BalanceAfter); err != nil {
 			return nil, err
 		}
 		result[docID] = append(result[docID], e)
@@ -177,16 +217,28 @@ func (a *App) entriesByDocument(ctx context.Context, tenantID int64, documentIDs
 	return result, rows.Err()
 }
 
-func cashDirection(entries []ledgerEntryView) *string {
+var transactionGates = map[string][]string{
+	"profit": {"transaction.view_profit"},
+	"asset":  {"transaction.view_total_asset"},
+}
+
+func cashDirection(entries []ledgerEntryView, outletID int64) *string {
+	var net int64
+	touched := false
 	for _, e := range entries {
-		if e.Delta < 0 {
-			return ptr("out")
+		if e.FundingKind != "cash_drawer" || e.OutletID != outletID {
+			continue
 		}
+		touched = true
+		net += e.Delta
 	}
-	if len(entries) > 0 {
-		return ptr("in")
+	if !touched || net == 0 {
+		return nil
 	}
-	return nil
+	if net < 0 {
+		return ptr("out")
+	}
+	return ptr("in")
 }
 
 func (a *App) TransactionSummary(w http.ResponseWriter, r *http.Request) {
@@ -222,7 +274,7 @@ func (a *App) TransactionSummary(w http.ResponseWriter, r *http.Request) {
 		SELECT
 			COALESCE(sum(tx.amount) FILTER (WHERE tx.tx_type = 'transfer'),0),
 			COALESCE(sum(tx.amount) FILTER (WHERE tx.tx_type = 'cash_withdrawal'),0),
-			COALESCE(sum(tx.amount),0),
+			COALESCE(sum(tx.amount) FILTER (WHERE tx.tx_type <> 'operational'),0),
 			COALESCE(sum(tx.admin_bank),0),
 			COALESCE(sum(tx.amount) FILTER (WHERE tx.tx_type = 'operational'),0),
 			COALESCE(sum(tx.gross_profit),0),
@@ -269,6 +321,23 @@ func (a *App) TransactionSummary(w http.ResponseWriter, r *http.Request) {
 	}
 
 	bankOps := s.AdminBank + s.Operational + transferFee
+	grossProfit := s.GrossProfit
+	profit := s.GrossProfit - bankOps
+
+	visible, err := a.gateFields(r.Context(), id, transactionGates)
+	if err != nil {
+		httpx.Fail(w, err)
+		return
+	}
+	if !visible["profit"] {
+		grossProfit = 0
+		profit = 0
+	}
+	if !visible["asset"] {
+		assetCash = 0
+		assetBalance = 0
+	}
+
 	httpx.Data(w, http.StatusOK, map[string]any{
 		"transfer":          s.Transfer,
 		"cash_withdrawal":   s.CashOut,
@@ -276,8 +345,8 @@ func (a *App) TransactionSummary(w http.ResponseWriter, r *http.Request) {
 		"admin_bank":        s.AdminBank,
 		"operational":       s.Operational + transferFee,
 		"bank_ops_fee":      bankOps,
-		"gross_profit":      s.GrossProfit,
-		"profit":            s.GrossProfit - bankOps,
+		"gross_profit":      grossProfit,
+		"profit":            profit,
 		"total_transaction": s.Count,
 		"asset_cash":        assetCash,
 		"asset_balance":     assetBalance,
@@ -584,7 +653,7 @@ func (a *App) respondDocument(w http.ResponseWriter, r *http.Request, documentID
 	if row.Entries == nil {
 		row.Entries = []ledgerEntryView{}
 	}
-	row.CashDirection = cashDirection(row.Entries)
+	row.CashDirection = cashDirection(row.Entries, row.OutletID)
 
 	httpx.Data(w, http.StatusOK, row)
 }

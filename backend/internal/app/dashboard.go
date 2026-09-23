@@ -24,6 +24,41 @@ type outletMetrics struct {
 	TotalAsset   int64  `json:"total_asset"`
 }
 
+var dashboardGates = map[string][]string{
+	"omset":        {"dashboard.view_omset"},
+	"gross_profit": {"dashboard.view_profit", "dashboard.view_gross_profit"},
+	"bank_ops_fee": {"dashboard.view_bank_fee", "dashboard.view_bank_ops_fee"},
+	"expense":      {"dashboard.view_expense"},
+	"net_profit":   {"dashboard.view_net_profit", "dashboard.view_profit"},
+	"asset":        {"dashboard.view_total_asset", "dashboard.view_asset_cash", "dashboard.view_balance"},
+}
+
+func (m *outletMetrics) hideRestricted(visible map[string]bool) {
+	if !visible["omset"] {
+		m.Omset = 0
+	}
+	if !visible["gross_profit"] {
+		m.GrossProfit = 0
+	}
+	if !visible["bank_ops_fee"] {
+		m.BankOpsFee = 0
+	}
+	if !visible["gross_profit"] || !visible["bank_ops_fee"] {
+		m.Profit = 0
+	}
+	if !visible["expense"] {
+		m.Expense = 0
+	}
+	if !visible["net_profit"] || !visible["expense"] {
+		m.NetProfit = 0
+	}
+	if !visible["asset"] {
+		m.AssetCash = 0
+		m.AssetBalance = 0
+		m.TotalAsset = 0
+	}
+}
+
 func (a *App) periodFromRequest(r *http.Request) (time.Time, time.Time, error) {
 	now := time.Now().In(a.Loc)
 	year := httpx.QueryInt(r, "year", now.Year())
@@ -49,7 +84,7 @@ func (a *App) outletMetrics(ctx context.Context, id auth.Identity, outletIDs []i
 		WITH tx AS (
 			SELECT d.outlet_id,
 			       count(*) AS total_tx,
-			       COALESCE(sum(t.amount),0) AS omset,
+			       COALESCE(sum(t.amount) FILTER (WHERE t.tx_type <> 'operational'),0) AS omset,
 			       COALESCE(sum(t.gross_profit),0) AS gross_profit,
 			       COALESCE(sum(t.admin_bank),0) AS admin_bank,
 			       COALESCE(sum(t.amount) FILTER (WHERE t.tx_type = 'operational'),0) AS operational
@@ -163,6 +198,13 @@ func (a *App) DashboardSummary(w http.ResponseWriter, r *http.Request) {
 	total.NetProfit = total.Profit - total.Expense
 	total.TotalAsset = total.AssetCash + total.AssetBalance
 
+	visible, err := a.gateFields(r.Context(), id, dashboardGates)
+	if err != nil {
+		httpx.Fail(w, err)
+		return
+	}
+	total.hideRestricted(visible)
+
 	httpx.Data(w, http.StatusOK, map[string]any{
 		"period_from":  from,
 		"period_to":    to,
@@ -206,12 +248,19 @@ func (a *App) DashboardOutlets(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	visible, err := a.gateFields(r.Context(), id, dashboardGates)
+	if err != nil {
+		httpx.Fail(w, err)
+		return
+	}
+
 	cards := make([]map[string]any, 0, len(metrics))
 	for _, m := range metrics {
 		list := staff[m.OutletID]
 		if list == nil {
 			list = []userBriefOption{}
 		}
+		m.hideRestricted(visible)
 		cards = append(cards, map[string]any{"metrics": m, "staff": list})
 	}
 

@@ -24,8 +24,8 @@ INSERT INTO payrolls (
 )
 SELECT
     s.tenant_id, s.outlet_id, s.id,
-    EXTRACT(YEAR FROM pd.occurred_at AT TIME ZONE 'Asia/Jakarta')::int,
-    EXTRACT(MONTH FROM pd.occurred_at AT TIME ZONE 'Asia/Jakarta')::int,
+    EXTRACT(YEAR FROM date_trunc('month', pd.occurred_at AT TIME ZONE 'Asia/Jakarta') - INTERVAL '1 month')::int,
+    EXTRACT(MONTH FROM date_trunc('month', pd.occurred_at AT TIME ZONE 'Asia/Jakarta') - INTERVAL '1 month')::int,
     2500000 + s.rn * 100000,
     300000,
     (s.rn % 3) * 50000,
@@ -34,7 +34,7 @@ SELECT
     TRUE,
     cash.id,
     pd.id,
-    'Gaji ' || to_char(pd.occurred_at AT TIME ZONE 'Asia/Jakarta', 'MM-YYYY'),
+    'Gaji ' || to_char(date_trunc('month', pd.occurred_at AT TIME ZONE 'Asia/Jakarta') - INTERVAL '1 month', 'MM-YYYY'),
     (SELECT id FROM owner_user)
 FROM staff_list s
 JOIN cash ON cash.outlet_id = s.outlet_id

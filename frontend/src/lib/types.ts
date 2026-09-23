@@ -63,6 +63,8 @@ export type FundingSource = {
 export type LedgerEntry = {
   funding_source_id: number;
   funding_name: string;
+  funding_kind: string;
+  outlet_id: number;
   delta: number;
   balance_before: number;
   balance_after: number;
@@ -86,6 +88,7 @@ export type LedgerRow = {
   admin_out: number;
   admin_counter: number;
   admin_bank: number;
+  admin_amount: number;
   cost_price: number;
   sell_price: number;
   gross_profit: number;

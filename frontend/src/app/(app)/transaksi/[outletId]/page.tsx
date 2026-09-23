@@ -98,11 +98,10 @@ export default function TransaksiOutletPage({ params }: { params: Promise<{ outl
     {
       header: "Sumber Dana",
       cell: (row) => {
-        const nama = [...new Set(row.entries.map((e) => e.funding_name))];
-        const asal = row.source_name ?? (nama.length > 1 ? nama[0] : null);
-        const tujuan = row.destination_name ?? (nama.length > 1 ? nama[nama.length - 1] : null);
+        const asal = row.source_name;
+        const tujuan = row.destination_name;
         if (asal && tujuan && asal !== tujuan) return <span className="text-sm">{asal} → {tujuan}</span>;
-        return <span className="text-sm">{asal ?? tujuan ?? nama[0] ?? "-"}</span>;
+        return <span className="text-sm">{asal ?? tujuan ?? "—"}</span>;
       },
     },
     { header: "Jenis", cell: (row) => <span className="text-sm">{labelJenis(row.kind)}</span> },
@@ -113,7 +112,7 @@ export default function TransaksiOutletPage({ params }: { params: Promise<{ outl
           <StatusPill tone={row.cash_direction === "out" ? "danger" : "ok"}>
             {row.cash_direction === "out" ? "Keluar" : "Masuk"}
           </StatusPill>
-        ) : <span className="text-sm text-faint">-</span>,
+        ) : <span className="text-sm text-faint">—</span>,
     },
     {
       header: "Saldo Awal",
@@ -128,7 +127,7 @@ export default function TransaksiOutletPage({ params }: { params: Promise<{ outl
         </div>
       ),
     },
-    { header: "Nominal", align: "right", cell: (row) => <span className="num text-sm">{rupiah(row.amount || Math.abs(row.entries[0]?.delta ?? 0))}</span> },
+    { header: "Nominal", align: "right", cell: (row) => <span className="num text-sm">{rupiah(row.amount)}</span> },
     { header: "Adm Dalam", align: "right", cell: (row) => <span className="num text-sm text-dim">{row.admin_in.toLocaleString("id-ID")}</span> },
     { header: "Adm Luar", align: "right", cell: (row) => <span className="num text-sm text-dim">{(row.admin_out + row.admin_counter).toLocaleString("id-ID")}</span> },
     { header: "Adm Bank", align: "right", cell: (row) => <span className="num text-sm text-dim">{row.admin_bank.toLocaleString("id-ID")}</span> },

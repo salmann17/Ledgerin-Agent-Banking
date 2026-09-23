@@ -15,41 +15,41 @@ WITH doc AS (
         count(*) OVER (PARTITION BY outlet_id) AS total
     FROM funding_sources WHERE kind = 'bank'
 ), pulsa AS (
-    SELECT id, tenant_id, outlet_id FROM (
-        SELECT id, tenant_id, outlet_id,
-               row_number() OVER (PARTITION BY outlet_id ORDER BY sort_order) AS rn
-        FROM funding_sources WHERE kind = 'pulsa_server'
-    ) p WHERE p.rn = 1
+    SELECT
+        id, tenant_id, outlet_id,
+        row_number() OVER (PARTITION BY outlet_id ORDER BY sort_order) AS rn,
+        count(*) OVER (PARTITION BY outlet_id) AS total
+    FROM funding_sources WHERE kind = 'pulsa_server'
 ), wallet AS (
-    SELECT id, tenant_id, outlet_id FROM (
-        SELECT id, tenant_id, outlet_id,
-               row_number() OVER (PARTITION BY outlet_id ORDER BY sort_order) AS rn
-        FROM funding_sources WHERE kind = 'ewallet'
-    ) w WHERE w.rn = 1
+    SELECT
+        id, tenant_id, outlet_id,
+        row_number() OVER (PARTITION BY outlet_id ORDER BY sort_order) AS rn,
+        count(*) OVER (PARTITION BY outlet_id) AS total
+    FROM funding_sources WHERE kind = 'ewallet'
 ), plan AS (
     SELECT
         doc.id AS document_id,
         doc.tenant_id,
         doc.n,
-        CASE doc.n % 7
-            WHEN 0 THEN 'cash_withdrawal'
-            WHEN 1 THEN 'transfer'
-            WHEN 2 THEN 'pulsa'
-            WHEN 3 THEN 'agent_fee'
-            WHEN 4 THEN 'digital_payment'
-            WHEN 5 THEN 'transfer_service'
+        CASE
+            WHEN doc.n % 101 < 30 THEN 'cash_withdrawal'
+            WHEN doc.n % 101 < 60 THEN 'transfer'
+            WHEN doc.n % 101 < 75 THEN 'pulsa'
+            WHEN doc.n % 101 < 85 THEN 'digital_payment'
+            WHEN doc.n % 101 < 93 THEN 'transfer_service'
+            WHEN doc.n % 101 < 100 THEN 'agent_fee'
             ELSE 'operational'
         END AS tx_type,
         cash.id AS cash_id,
         bank.id AS bank_id,
         pulsa.id AS pulsa_id,
         wallet.id AS wallet_id,
-        50000 + (doc.n % 20) * 25000 AS base_amount
+        50000 + (doc.n % 23) * 25000 AS base_amount
     FROM doc
     JOIN cash ON cash.outlet_id = doc.outlet_id
-    JOIN bank ON bank.outlet_id = doc.outlet_id AND bank.rn = (doc.n % bank.total) + 1
-    JOIN pulsa ON pulsa.outlet_id = doc.outlet_id
-    JOIN wallet ON wallet.outlet_id = doc.outlet_id
+    JOIN bank ON bank.outlet_id = doc.outlet_id AND bank.rn = ((doc.n / 3) % bank.total) + 1
+    JOIN pulsa ON pulsa.outlet_id = doc.outlet_id AND pulsa.rn = ((doc.n / 3) % pulsa.total) + 1
+    JOIN wallet ON wallet.outlet_id = doc.outlet_id AND wallet.rn = ((doc.n / 3) % wallet.total) + 1
 )
 INSERT INTO transactions (
     document_id, tenant_id, tx_type, transfer_kind,
@@ -85,20 +85,20 @@ SELECT
     CASE p.tx_type
         WHEN 'cash_withdrawal' THEN p.base_amount
         WHEN 'transfer' THEN p.base_amount
-        WHEN 'agent_fee' THEN 5000 + (p.n % 6) * 2500
+        WHEN 'agent_fee' THEN 5000 + (p.n % 7) * 2000
         WHEN 'operational' THEN 25000 + (p.n % 5) * 10000
         ELSE 0
     END,
-    CASE WHEN p.tx_type = 'cash_withdrawal' AND p.n % 2 = 0 THEN 3000 ELSE 0 END,
-    CASE WHEN p.tx_type = 'cash_withdrawal' AND p.n % 2 = 1 THEN 5000 ELSE 0 END,
+    CASE WHEN p.tx_type = 'cash_withdrawal' AND p.n % 5 < 2 THEN 3000 ELSE 0 END,
+    CASE WHEN p.tx_type = 'cash_withdrawal' AND p.n % 5 >= 2 THEN 5000 ELSE 0 END,
     CASE p.tx_type
-        WHEN 'transfer' THEN 5000
-        WHEN 'transfer_service' THEN 8000 + (p.n % 4) * 2000
+        WHEN 'transfer' THEN 5000 + (p.n % 5) * 1500
+        WHEN 'transfer_service' THEN 8000 + (p.n % 5) * 2000
         ELSE 0
     END,
     CASE p.tx_type
-        WHEN 'transfer' THEN 2500
-        WHEN 'cash_withdrawal' THEN 1000
+        WHEN 'transfer' THEN 1000
+        WHEN 'cash_withdrawal' THEN 500
         ELSE 0
     END,
     CASE p.tx_type

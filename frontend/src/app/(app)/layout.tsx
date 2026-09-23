@@ -29,7 +29,7 @@ const MENU: MenuGroup[] = [
     label: "Operasional",
     items: [
       { href: "/pengeluaran", label: "Pengeluaran Toko" },
-      { href: "/penggajian", label: "Penggajian Karyawan" },
+      { href: "/penggajian", label: "Penggajian Karyawan", roles: ["owner", "supervisor"] },
     ],
   },
   {

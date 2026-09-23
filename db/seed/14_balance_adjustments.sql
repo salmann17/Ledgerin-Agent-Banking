@@ -20,4 +20,4 @@ SELECT
     500000 + (doc.n % 8) * 250000,
     CASE WHEN doc.n % 2 = 0 THEN 0 ELSE 6500 END
 FROM doc
-JOIN bank ON bank.outlet_id = doc.outlet_id AND bank.rn = (doc.n % bank.total) + 1;
+JOIN bank ON bank.outlet_id = doc.outlet_id AND bank.rn = ((doc.n / 3) % bank.total) + 1;
