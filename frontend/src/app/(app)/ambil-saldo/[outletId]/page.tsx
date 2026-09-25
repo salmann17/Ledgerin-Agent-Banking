@@ -98,7 +98,7 @@ export default function AmbilSaldoOutletPage({ params }: { params: Promise<{ out
 
       <div className="grid gap-3 sm:grid-cols-3">
         <KpiTile label="Total Penambahan" value={rupiah(totalDeposit)} tone="profit" />
-        <KpiTile label="Total Pengurangan" value={rupiah(totalWithdrawal)} tone="loss" />
+        <KpiTile label="Total Pengurangan" value={rupiah(totalWithdrawal)} hint="Nominal + biaya admin" tone="loss" />
         <KpiTile label="Balancing" value={rupiah(balancing)} hint="Penambahan − pengurangan" tone={balancing >= 0 ? "profit" : "loss"} />
       </div>
 

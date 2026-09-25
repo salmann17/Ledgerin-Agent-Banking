@@ -66,6 +66,26 @@ func (a *App) ListOutletUsers(w http.ResponseWriter, r *http.Request) {
 	httpx.Data(w, http.StatusOK, list)
 }
 
+func (a *App) ListOutletRecorders(w http.ResponseWriter, r *http.Request) {
+	outletID, err := a.outletFromPath(r)
+	if err != nil {
+		httpx.Fail(w, err)
+		return
+	}
+	id := identityOf(r)
+
+	byOutlet, err := a.recordersByOutlet(r.Context(), id.TenantID, []int64{outletID})
+	if err != nil {
+		httpx.Fail(w, err)
+		return
+	}
+	list := byOutlet[outletID]
+	if list == nil {
+		list = []userBriefOption{}
+	}
+	httpx.Data(w, http.StatusOK, list)
+}
+
 func (a *App) ListTenantUsers(w http.ResponseWriter, r *http.Request) {
 	id := identityOf(r)
 	rows, err := a.Pool.Query(r.Context(), `

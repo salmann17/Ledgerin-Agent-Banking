@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
+import { roleLabel } from "@/lib/format";
 import { Button, Spinner } from "@/components/ui";
 
 type MenuItem = { href: string; label: string; roles?: string[] };
@@ -173,12 +174,3 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-function roleLabel(role: string) {
-  const map: Record<string, string> = {
-    owner: "Pemilik",
-    supervisor: "Supervisor",
-    admin: "Admin Toko",
-    staff: "Pegawai",
-  };
-  return map[role] ?? role;
-}

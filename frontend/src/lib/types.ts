@@ -279,4 +279,4 @@ export type SupervisorAssignment = {
   outlet_name: string | null;
 };
 
-export type StaffOption = { id: number; full_name: string };
+export type StaffOption = { id: number; full_name: string; role: string };

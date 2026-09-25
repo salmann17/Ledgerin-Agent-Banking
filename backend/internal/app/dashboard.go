@@ -242,7 +242,7 @@ func (a *App) DashboardOutlets(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	staff, err := a.staffByOutlet(r.Context(), id.TenantID, outletIDs)
+	staff, err := a.recordersByOutlet(r.Context(), id.TenantID, outletIDs)
 	if err != nil {
 		httpx.Fail(w, err)
 		return
@@ -274,13 +274,24 @@ func (a *App) DashboardOutlets(w http.ResponseWriter, r *http.Request) {
 type userBriefOption struct {
 	ID       int64  `json:"id"`
 	FullName string `json:"full_name"`
+	Role     string `json:"role"`
 }
 
-func (a *App) staffByOutlet(ctx context.Context, tenantID int64, outletIDs []int64) (map[int64][]userBriefOption, error) {
+func (a *App) recordersByOutlet(ctx context.Context, tenantID int64, outletIDs []int64) (map[int64][]userBriefOption, error) {
 	rows, err := a.Pool.Query(ctx, `
-		SELECT outlet_id, id, full_name FROM users
-		WHERE tenant_id = $1 AND outlet_id = ANY($2) AND deleted_at IS NULL
-		ORDER BY full_name`, tenantID, outletIDs)
+		SELECT o.id, u.id, u.full_name, u.role
+		FROM outlets o
+		JOIN users u ON u.tenant_id = o.tenant_id AND u.deleted_at IS NULL
+		WHERE o.tenant_id = $1 AND o.id = ANY($2) AND o.deleted_at IS NULL
+		  AND (
+		    u.outlet_id = o.id
+		    OR u.role = 'owner'
+		    OR (u.role = 'supervisor' AND EXISTS (
+		        SELECT 1 FROM supervisor_assignments sa
+		        WHERE sa.tenant_id = u.tenant_id AND sa.user_id = u.id
+		          AND (sa.outlet_id IS NULL OR sa.outlet_id = o.id)))
+		  )
+		ORDER BY u.outlet_id NULLS LAST, u.full_name`, tenantID, outletIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -290,7 +301,7 @@ func (a *App) staffByOutlet(ctx context.Context, tenantID int64, outletIDs []int
 	for rows.Next() {
 		var outletID int64
 		var opt userBriefOption
-		if err := rows.Scan(&outletID, &opt.ID, &opt.FullName); err != nil {
+		if err := rows.Scan(&outletID, &opt.ID, &opt.FullName, &opt.Role); err != nil {
 			return nil, err
 		}
 		result[outletID] = append(result[outletID], opt)

@@ -53,6 +53,7 @@ func (a *App) Router() http.Handler {
 					r.With(a.requireRole("owner")).Patch("/auto-admin", a.ToggleOutletAutoAdmin)
 
 					r.Get("/users", a.ListOutletUsers)
+					r.Get("/recorders", a.ListOutletRecorders)
 					r.Get("/funding-sources", a.ListFundingSources)
 					r.With(a.requirePermission("funding_source.create")).Post("/funding-sources", a.CreateFundingSource)
 					r.With(a.requirePermission("funding_source.edit")).Patch("/funding-sources/reorder", a.ReorderFundingSources)

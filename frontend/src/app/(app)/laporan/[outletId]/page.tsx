@@ -3,6 +3,7 @@
 import { use, useState } from "react";
 import { downloadFile } from "@/lib/api";
 import { buildQuery, useData } from "@/lib/hooks";
+import { namaPencatat } from "@/lib/format";
 import type { FundingSource } from "@/lib/types";
 import { OutletSwitcher } from "@/components/OutletNav";
 import { Alert, Button, Card, Input, Label, SectionTitle, Select } from "@/components/ui";
@@ -23,7 +24,7 @@ export default function LaporanOutletPage({ params }: { params: Promise<{ outlet
   const [busy, setBusy] = useState("");
 
   const balances = useData<BalancesResponse>(`/outlets/${id}/balances`);
-  const staff = useData<{ id: number; full_name: string }[]>(`/outlets/${id}/users`);
+  const staff = useData<{ id: number; full_name: string; role: string }[]>(`/outlets/${id}/recorders`);
 
   async function unduh(jenis: "transactions" | "digital" | "cashflow") {
     setNotice("");
@@ -57,7 +58,7 @@ export default function LaporanOutletPage({ params }: { params: Promise<{ outlet
             <Label>Pilih pegawai</Label>
             <Select value={userId} onChange={(e) => setUserId(e.target.value)}>
               <option value="">Semua pegawai</option>
-              {(staff.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}
+              {(staff.data ?? []).map((s) => <option key={s.id} value={s.id}>{namaPencatat(s.full_name, s.role)}</option>)}
             </Select>
           </label>
           <label className="block">

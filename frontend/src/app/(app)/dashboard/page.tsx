@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { buildQuery, useData } from "@/lib/hooks";
-import { DAFTAR_BULAN, rupiah, tahunPilihan } from "@/lib/format";
+import { DAFTAR_BULAN, namaPencatat, rupiah, tahunPilihan } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 import type { OutletMetrics, StaffOption } from "@/lib/types";
 import { Button, Card, EmptyState, ErrorState, Input, KpiTile, Label, LoadingBlock, Segmented, SectionTitle, Select } from "@/components/ui";
@@ -172,7 +172,7 @@ function OutletCard({ metrics, staff, query }: { metrics: OutletMetrics; staff: 
         <Select className="w-44 py-1.5 text-sm" value={userId} onChange={(e) => setUserId(e.target.value)} aria-label="Pilih pegawai">
           <option value="">Semua pegawai</option>
           {staff.map((s) => (
-            <option key={s.id} value={s.id}>{s.full_name}</option>
+            <option key={s.id} value={s.id}>{namaPencatat(s.full_name, s.role)}</option>
           ))}
         </Select>
       </div>

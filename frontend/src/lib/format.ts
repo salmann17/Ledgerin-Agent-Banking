@@ -89,3 +89,18 @@ export const LABEL_JENIS_SALDO: Record<string, string> = {
 export function labelJenis(kind: string) {
   return LABEL_JENIS[kind] ?? kind;
 }
+
+const LABEL_ROLE: Record<string, string> = {
+  owner: "Pemilik",
+  supervisor: "Supervisor",
+  admin: "Admin Toko",
+  staff: "Pegawai",
+};
+
+export function roleLabel(role: string) {
+  return LABEL_ROLE[role] ?? role;
+}
+
+export function namaPencatat(nama: string, role: string) {
+  return role === "owner" || role === "supervisor" ? `${nama} (${roleLabel(role)})` : nama;
+}

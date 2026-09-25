@@ -4,7 +4,7 @@ import { use, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, downloadFile } from "@/lib/api";
 import { buildQuery, useData, useList } from "@/lib/hooks";
-import { LABEL_JENIS, jam, labelJenis, rupiah, tanggalSingkat } from "@/lib/format";
+import { LABEL_JENIS, jam, labelJenis, namaPencatat, rupiah, tanggalSingkat } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 import type { FundingSource, LedgerRow, TransactionSummary } from "@/lib/types";
 import { OutletSwitcher } from "@/components/OutletNav";
@@ -47,7 +47,7 @@ export default function TransaksiOutletPage({ params }: { params: Promise<{ outl
   const list = useList<LedgerRow[]>(`/outlets/${id}/transactions${filterQuery}`);
   const summary = useData<TransactionSummary>(`/outlets/${id}/transactions/summary${summaryQuery}`);
   const balances = useData<BalancesResponse>(`/outlets/${id}/balances`);
-  const staff = useData<{ id: number; full_name: string }[]>(`/outlets/${id}/users`);
+  const staff = useData<{ id: number; full_name: string; role: string }[]>(`/outlets/${id}/recorders`);
 
   function refresh() {
     void list.mutate();
@@ -244,7 +244,7 @@ export default function TransaksiOutletPage({ params }: { params: Promise<{ outl
             <Select value={userId} onChange={(e) => { setUserId(e.target.value); setPage(1); }}>
               <option value="">Semua pegawai</option>
               {(staff.data ?? []).map((s) => (
-                <option key={s.id} value={s.id}>{s.full_name}</option>
+                <option key={s.id} value={s.id}>{namaPencatat(s.full_name, s.role)}</option>
               ))}
             </Select>
           </label>
