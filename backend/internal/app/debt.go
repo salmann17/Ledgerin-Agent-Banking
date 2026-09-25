@@ -198,7 +198,11 @@ func (a *App) CreateDebt(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, err)
 		return
 	}
-	httpx.Data(w, http.StatusCreated, map[string]any{"id": debtID})
+	httpx.Data(w, http.StatusCreated, map[string]any{
+		"id":       debtID,
+		"amount":   req.Amount,
+		"balances": a.fundingSnapshots(r.Context(), id.TenantID, []int64{fundingID}),
+	})
 }
 
 type debtPaymentRequest struct {
@@ -295,7 +299,12 @@ func (a *App) PayDebt(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, err)
 		return
 	}
-	httpx.Data(w, http.StatusOK, map[string]any{"id": debtID, "status": "paid"})
+	httpx.Data(w, http.StatusOK, map[string]any{
+		"id":       debtID,
+		"status":   "paid",
+		"amount":   amount,
+		"balances": a.fundingSnapshots(r.Context(), id.TenantID, []int64{fundingID}),
+	})
 }
 
 func (a *App) DeleteDebt(w http.ResponseWriter, r *http.Request) {

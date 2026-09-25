@@ -201,7 +201,11 @@ func (a *App) CreatePayroll(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, translateConflict(err, "penggajian pegawai untuk periode ini sudah ada"))
 		return
 	}
-	httpx.Data(w, http.StatusCreated, map[string]any{"id": payrollID})
+	httpx.Data(w, http.StatusCreated, map[string]any{
+		"id":           payrollID,
+		"total_salary": req.BaseSalary + req.Allowance - req.Deduction,
+		"status":       "pending",
+	})
 }
 
 func (a *App) UpdatePayroll(w http.ResponseWriter, r *http.Request) {
@@ -251,7 +255,10 @@ func (a *App) UpdatePayroll(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, translateConflict(err, "penggajian pegawai untuk periode ini sudah ada"))
 		return
 	}
-	httpx.Data(w, http.StatusOK, map[string]any{"id": payrollID})
+	httpx.Data(w, http.StatusOK, map[string]any{
+		"id":           payrollID,
+		"total_salary": req.BaseSalary + req.Allowance - req.Deduction,
+	})
 }
 
 type payrollStatusRequest struct {
@@ -283,11 +290,12 @@ func (a *App) UpdatePayrollStatus(w http.ResponseWriter, r *http.Request) {
 		totalSalary   int64
 		recordExpense bool
 		documentID    *int64
+		paidFundingID *int64
 	)
 	err = a.Pool.QueryRow(r.Context(), `
-		SELECT outlet_id, status, total_salary, record_as_expense, document_id
+		SELECT outlet_id, status, total_salary, record_as_expense, document_id, funding_source_id
 		FROM payrolls WHERE tenant_id = $1 AND id = $2 AND deleted_at IS NULL`,
-		id.TenantID, payrollID).Scan(&outletID, &status, &totalSalary, &recordExpense, &documentID)
+		id.TenantID, payrollID).Scan(&outletID, &status, &totalSalary, &recordExpense, &documentID, &paidFundingID)
 	if err != nil {
 		httpx.Fail(w, notFoundIfNoRows(err, "penggajian tidak ditemukan"))
 		return
@@ -322,7 +330,16 @@ func (a *App) UpdatePayrollStatus(w http.ResponseWriter, r *http.Request) {
 			httpx.Fail(w, err)
 			return
 		}
-		httpx.Data(w, http.StatusOK, map[string]any{"id": payrollID, "status": "pending"})
+		affected := []int64{}
+		if paidFundingID != nil {
+			affected = append(affected, *paidFundingID)
+		}
+		httpx.Data(w, http.StatusOK, map[string]any{
+			"id":           payrollID,
+			"status":       "pending",
+			"total_salary": totalSalary,
+			"balances":     a.fundingSnapshots(r.Context(), id.TenantID, affected),
+		})
 		return
 	}
 
@@ -376,7 +393,16 @@ func (a *App) UpdatePayrollStatus(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, err)
 		return
 	}
-	httpx.Data(w, http.StatusOK, map[string]any{"id": payrollID, "status": "paid"})
+	affected := []int64{}
+	if fundingID != nil {
+		affected = append(affected, *fundingID)
+	}
+	httpx.Data(w, http.StatusOK, map[string]any{
+		"id":           payrollID,
+		"status":       "paid",
+		"total_salary": totalSalary,
+		"balances":     a.fundingSnapshots(r.Context(), id.TenantID, affected),
+	})
 }
 
 func (a *App) DeletePayroll(w http.ResponseWriter, r *http.Request) {

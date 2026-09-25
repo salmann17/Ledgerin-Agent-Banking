@@ -139,7 +139,11 @@ func (a *App) CreateExpense(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, err)
 		return
 	}
-	httpx.Data(w, http.StatusCreated, map[string]any{"id": expenseID})
+	httpx.Data(w, http.StatusCreated, map[string]any{
+		"id":       expenseID,
+		"amount":   req.Amount,
+		"balances": a.fundingSnapshots(r.Context(), id.TenantID, []int64{fundingID}),
+	})
 }
 
 func (a *App) UpdateExpense(w http.ResponseWriter, r *http.Request) {
@@ -229,7 +233,11 @@ func (a *App) UpdateExpense(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, err)
 		return
 	}
-	httpx.Data(w, http.StatusOK, map[string]any{"id": newID})
+	httpx.Data(w, http.StatusOK, map[string]any{
+		"id":       newID,
+		"amount":   req.Amount,
+		"balances": a.fundingSnapshots(r.Context(), id.TenantID, []int64{fundingID}),
+	})
 }
 
 func (a *App) DeleteExpense(w http.ResponseWriter, r *http.Request) {

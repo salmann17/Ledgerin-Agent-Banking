@@ -222,6 +222,38 @@ var transactionGates = map[string][]string{
 	"asset":  {"transaction.view_total_asset"},
 }
 
+type fundingSnapshot struct {
+	FundingSourceID int64  `json:"funding_source_id"`
+	FundingName     string `json:"funding_name"`
+	FundingKind     string `json:"funding_kind"`
+	Balance         int64  `json:"balance"`
+}
+
+func (a *App) fundingSnapshots(ctx context.Context, tenantID int64, fundingIDs []int64) []fundingSnapshot {
+	list := []fundingSnapshot{}
+	if len(fundingIDs) == 0 {
+		return list
+	}
+	rows, err := a.Pool.Query(ctx, `
+		SELECT fs.id, fs.name, fs.kind, b.balance
+		FROM funding_source_balances b
+		JOIN funding_sources fs ON fs.id = b.funding_source_id
+		WHERE b.tenant_id = $1 AND b.funding_source_id = ANY($2)
+		ORDER BY fs.sort_order, fs.id`, tenantID, fundingIDs)
+	if err != nil {
+		return list
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var s fundingSnapshot
+		if err := rows.Scan(&s.FundingSourceID, &s.FundingName, &s.FundingKind, &s.Balance); err != nil {
+			return list
+		}
+		list = append(list, s)
+	}
+	return list
+}
+
 func cashDirection(entries []ledgerEntryView, outletID int64) *string {
 	var net int64
 	touched := false
