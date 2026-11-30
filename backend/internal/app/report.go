@@ -84,7 +84,7 @@ func periodLabel(from, to time.Time) string {
 }
 
 func documentAmount(row ledgerRow) int64 {
-	if row.Amount != 0 {
+	if row.Amount != 0 || row.DocType == "transaction" {
 		return row.Amount
 	}
 	for _, e := range row.Entries {
@@ -153,7 +153,7 @@ func (a *App) reportRows(r *http.Request, ctx reportContext) ([]ledgerRow, error
 	rows, err := a.Pool.Query(r.Context(), `
 		SELECT d.id, d.doc_no, d.doc_type, COALESCE(tx.tx_type, d.doc_type), d.status, d.occurred_at,
 		       d.outlet_id, d.created_by, u.full_name, tx.transfer_kind, src.name, dst.name,
-		       COALESCE(tx.amount,0), COALESCE(tx.admin_in,0), COALESCE(tx.admin_out,0),
+		       COALESCE(` + txNominal("tx") + `,0), COALESCE(tx.admin_in,0), COALESCE(tx.admin_out,0),
 		       COALESCE(tx.admin_counter,0), COALESCE(tx.admin_bank,0),
 		       COALESCE(tx.cost_price,0), COALESCE(tx.sell_price,0), COALESCE(tx.gross_profit,0), d.note
 		FROM ledger_documents d
@@ -596,7 +596,9 @@ func (a *App) WhatsAppPreview(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		totalTx++
-		omset += row.Amount
+		if row.Kind != "operational" {
+			omset += row.Amount
+		}
 		grossProfit += row.GrossProfit
 		adminBank += row.AdminBank
 	}

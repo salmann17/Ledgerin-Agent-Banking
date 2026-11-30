@@ -48,6 +48,14 @@ type ledgerRow struct {
 	Entries         []ledgerEntryView `json:"entries"`
 }
 
+func txNominal(alias string) string {
+	return `CASE ` + alias + `.tx_type
+			WHEN 'pulsa' THEN ` + alias + `.sell_price
+			WHEN 'digital_payment' THEN ` + alias + `.sell_price
+			WHEN 'transfer_service' THEN ` + alias + `.admin_counter
+			ELSE ` + alias + `.amount END`
+}
+
 func (a *App) ListTransactions(w http.ResponseWriter, r *http.Request) {
 	outletID, err := a.outletFromPath(r)
 	if err != nil {
@@ -99,7 +107,7 @@ func (a *App) ListTransactions(w http.ResponseWriter, r *http.Request) {
 		WITH page AS (
 			SELECT d.id, d.doc_no, d.doc_type, COALESCE(tx.tx_type, d.doc_type) AS kind,
 			       d.status, d.occurred_at, d.outlet_id, d.created_by, tx.transfer_kind,
-			       tx.source_funding_id, tx.destination_funding_id, tx.amount AS tx_amount,
+			       tx.source_funding_id, tx.destination_funding_id, ` + txNominal("tx") + ` AS tx_amount,
 			       COALESCE(tx.admin_in,0) AS admin_in, COALESCE(tx.admin_out,0) AS admin_out,
 			       COALESCE(tx.admin_counter,0) AS admin_counter, COALESCE(tx.admin_bank,0) AS admin_bank,
 			       COALESCE(tx.cost_price,0) AS cost_price, COALESCE(tx.sell_price,0) AS sell_price,
@@ -306,7 +314,7 @@ func (a *App) TransactionSummary(w http.ResponseWriter, r *http.Request) {
 		SELECT
 			COALESCE(sum(tx.amount) FILTER (WHERE tx.tx_type = 'transfer'),0),
 			COALESCE(sum(tx.amount) FILTER (WHERE tx.tx_type = 'cash_withdrawal'),0),
-			COALESCE(sum(tx.amount) FILTER (WHERE tx.tx_type <> 'operational'),0),
+			COALESCE(sum(` + txNominal("tx") + `) FILTER (WHERE tx.tx_type <> 'operational'),0),
 			COALESCE(sum(tx.admin_bank),0),
 			COALESCE(sum(tx.amount) FILTER (WHERE tx.tx_type = 'operational'),0),
 			COALESCE(sum(tx.gross_profit),0),
@@ -657,7 +665,7 @@ func (a *App) respondDocument(w http.ResponseWriter, r *http.Request, documentID
 	err := a.Pool.QueryRow(r.Context(), `
 		SELECT d.id, d.doc_no, d.doc_type, COALESCE(tx.tx_type, d.doc_type), d.status, d.occurred_at,
 		       d.outlet_id, d.created_by, u.full_name, tx.transfer_kind, src.name, dst.name,
-		       COALESCE(tx.amount,0), COALESCE(tx.admin_in,0), COALESCE(tx.admin_out,0),
+		       COALESCE(` + txNominal("tx") + `,0), COALESCE(tx.admin_in,0), COALESCE(tx.admin_out,0),
 		       COALESCE(tx.admin_counter,0), COALESCE(tx.admin_bank,0),
 		       COALESCE(tx.cost_price,0), COALESCE(tx.sell_price,0), COALESCE(tx.gross_profit,0), d.note
 		FROM ledger_documents d

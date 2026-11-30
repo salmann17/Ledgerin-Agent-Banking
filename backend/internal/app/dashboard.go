@@ -43,13 +43,13 @@ func (m *outletMetrics) hideRestricted(visible map[string]bool) {
 	if !visible["bank_ops_fee"] {
 		m.BankOpsFee = 0
 	}
-	if !visible["gross_profit"] || !visible["bank_ops_fee"] {
+	if !visible["gross_profit"] {
 		m.Profit = 0
 	}
 	if !visible["expense"] {
 		m.Expense = 0
 	}
-	if !visible["net_profit"] || !visible["expense"] {
+	if !visible["net_profit"] {
 		m.NetProfit = 0
 	}
 	if !visible["asset"] {
@@ -84,7 +84,7 @@ func (a *App) outletMetrics(ctx context.Context, id auth.Identity, outletIDs []i
 		WITH tx AS (
 			SELECT d.outlet_id,
 			       count(*) AS total_tx,
-			       COALESCE(sum(t.amount) FILTER (WHERE t.tx_type <> 'operational'),0) AS omset,
+			       COALESCE(sum(` + txNominal("t") + `) FILTER (WHERE t.tx_type <> 'operational'),0) AS omset,
 			       COALESCE(sum(t.gross_profit),0) AS gross_profit,
 			       COALESCE(sum(t.admin_bank),0) AS admin_bank,
 			       COALESCE(sum(t.amount) FILTER (WHERE t.tx_type = 'operational'),0) AS operational

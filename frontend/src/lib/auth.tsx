@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSWRConfig } from "swr";
 import { api, clearSession, getRefreshToken, getToken, storeSession } from "./api";
 import type { Me, Session } from "./types";
 
@@ -30,6 +31,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const { mutate } = useSWRConfig();
+
+  const resetCache = useCallback(async () => {
+    await mutate(() => true, undefined, { revalidate: false });
+  }, [mutate]);
 
   const reload = useCallback(async () => {
     if (!getToken()) {
@@ -54,20 +60,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (email: string, password: string) => {
       const session = await api<Session>("/auth/login", { method: "POST", body: { email, password } });
       storeSession(session.access_token, session.refresh_token);
+      await resetCache();
       setMe(await api<Me>("/me"));
       router.push("/dashboard");
     },
-    [router],
+    [router, resetCache],
   );
 
   const register = useCallback(
     async (payload: RegisterPayload) => {
       const session = await api<Session>("/auth/register", { method: "POST", body: payload });
       storeSession(session.access_token, session.refresh_token);
+      await resetCache();
       setMe(await api<Me>("/me"));
       router.push("/sumber-dana");
     },
-    [router],
+    [router, resetCache],
   );
 
   const logout = useCallback(async () => {
@@ -79,8 +87,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     clearSession();
     setMe(null);
-    router.push("/login");
-  }, [router]);
+    await resetCache();
+    window.location.href = "/login";
+  }, [resetCache]);
 
   const can = useCallback(
     (key: string) => {
