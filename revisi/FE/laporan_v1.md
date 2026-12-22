@@ -62,4 +62,4 @@ Catatan: seluruh 22 halaman dibuka dan dibandingkan dengan `docs/ledgerin.md`. T
   4. **Penggajian** — `/penggajian`, aksi hanya **Bayar/Pending** dan **Hapus**. `PUT /payrolls/{id}` tersedia.
 - aktual: keempat endpoint `PUT` tersebut tidak pernah dipanggil FE. Satu-satunya cara memperbaiki salah ketik adalah hapus lalu buat ulang — yang untuk transaksi berarti kehilangan jejak koreksi yang sebenarnya sudah dirancang lewat `replaces_document_id`.
 - bukti: pencarian `method: "PUT"` per halaman → `sumber-dana` 0, `pengeluaran` 0, `transaksi` 0, `penggajian` 0 (bandingkan `pelanggan` 1, `struk/master-bank` 1, `pengaturan/user/[outletId]` 1).
-- saran: kerjakan minimal kasus 1–3 (yang tertulis eksplisit di dokumentasi). Untuk transaksi, modal `TransactionForm` sudah bisa dipakai ulang dengan nilai awal dari baris yang dipilih.
+- saran: kerjakan minimal kasus 1–3 (yang tertulis eksplisit di dokumentasi). Untuk transaksi, modal `TransactionForm` sudah bisa dipakai ulang dengan nilai awal dari baris yang dipilih..
